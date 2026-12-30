@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlowForge Corridor Supply</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>FlowForge Corridor Supply</h1>
+      <nav>
+        <a href="#products" data-i18n="navProducts">Products</a>
+        <a href="#cart" data-i18n="navCart">Cart</a>
+        <button type="button" id="lang-button">Svenska</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="products">
+        <h2 data-i18n="productsTitle">Products</h2>
+
+        <label for="category-filter" data-i18n="categoryLabel">Category</label>
+        <select id="category-filter">
+          <option value="all" data-i18n="allProducts">All products</option>
+        </select>
+
+        <label for="sort-select" data-i18n="sortLabel">Sort by</label>
+        <select id="sort-select">
+          <option value="price-asc" data-i18n="priceAsc">
+            Price: low to high
+          </option>
+          <option value="price-desc" data-i18n="priceDesc">
+            Price: high to low
+          </option>
+          <option value="title-asc" data-i18n="titleAsc">Name: A to Z</option>
+          <option value="title-desc" data-i18n="titleDesc">Name: Z to A</option>
+        </select>
+
+        <p id="status-message" role="status"></p>
+        <ul id="product-list"></ul>
+      </section>
+      <aside id="cart">
+        <h2 data-i18n="cartTitle">Your cart</h2>
+        <ul id="cart-list"></ul>
+        <p id="cart-empty" data-i18n="cartEmpty">Your cart is empty.</p>
+        <p>
+          <span data-i18n="totalLabel">Total</span>:
+          <strong id="cart-total">0</strong>
+        </p>
+        <button type="button" id="order-button" data-i18n="orderButton">
+          Place order
+        </button>
+      </aside>
+    </main>
+    <footer>
+      <p data-i18n="footerText">School project. No real payments are made.</p>
+    </footer>
+  </body>
+</html>
