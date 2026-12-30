@@ -1,0 +1,82 @@
+:root {
+  --bg-color: #000000;
+  --surface-color: #011604;
+  --text-color: #00ff66;
+  --accent-color: #00aa66;
+  --lime: #66ff10;
+  --gold: #ffd166;
+  --warning: #ff6610;
+  --white: #ffffff;
+  --font-heading: "Fredoka", sans-serif;
+  --font-ui: "Hanken Grotesk", sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-color);
+  color: var(--white);
+  font-family: var(--font-ui);
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text-color);
+}
+
+h1 {
+  font-family: var(--font-ui);
+  font-weight: 700;
+}
+
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 300;
+}
+
+a {
+  color: var(--text-color);
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--accent-color);
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 2rem;
+  padding: 2rem;
+}
+
+#cart {
+  padding: 1.5rem;
+  background-color: var(--surface-color);
+  border: 1px solid var(--accent-color);
+  border-radius: 0.75rem;
+}
+
+footer {
+  padding: 1rem 2rem;
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
