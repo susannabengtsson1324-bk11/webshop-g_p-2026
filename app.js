@@ -22,6 +22,9 @@ const TEXT = {
     footerText: "School project. No real payments are made.",
     loading: "Loading products...",
     loadError: "Could not load the products. Please try again.",
+    increase: "Increase quantity",
+    decrease: "Decrease quantity",
+    removeItem: "Remove",
   },
   sv: {
     navProducts: "Produkter",
@@ -43,6 +46,9 @@ const TEXT = {
     footerText: "Skolprojekt. Inga riktiga betalningar görs.",
     loading: "Hämtar produkter...",
     loadError: "Kunde inte hämta produkterna. Försök igen.",
+    increase: "Öka antal",
+    decrease: "Minska antal",
+    removeItem: "Ta bort",
   },
 };
 
@@ -68,6 +74,7 @@ function applyLanguage() {
   document.getElementById("lang-button").textContent = texts.langButton;
 
   renderProducts();
+  renderCart()
   renderStatus();
 }
 
@@ -233,6 +240,24 @@ function addToCart(productId) {
   }
 }
 
+function removeFromCart(productId) {
+  state.cart = state.cart.filter(function (item) {
+    return item.id !== productId;
+  });
+}
+
+function decreaseQuantity(productId) {
+  const item = state.cart.find(function (cartItem) {
+    return cartItem.id === productId;
+  });
+
+  if (item.quantity > 1) {
+    item.quantity -= 1;
+  } else {
+    removeFromCart(productId);
+  }
+}
+
 function findProduct(productId) {
   return state.products.find(function (product) {
     return product.id === productId;
@@ -245,12 +270,32 @@ function getCartTotal() {
   }, 0);
 }
 
+function createCartButton(action, text, label, productId) {
+  const button = document.createElement("button");
+  button.setAttribute("type", "button");
+  button.setAttribute("data-action", action);
+  button.setAttribute("data-id", productId);
+  button.setAttribute("aria-label", label);
+  button.textContent = text;
+
+  return button;
+}
+
 function createCartItem(item) {
+  const texts = TEXT[state.language];
   const product = findProduct(item.id);
   const row = document.createElement("li");
+  const info = document.createElement("p");
   const linePrice = formatPrice(product.price * item.quantity);
 
-  row.textContent = `${product.title} × ${item.quantity}: ${linePrice}`;
+  info.textContent = `${product.title} × ${item.quantity}: ${linePrice}`;
+
+  row.appendChild(info);
+  row.appendChild(createCartButton("decrease", "−", texts.decrease, item.id));
+  row.appendChild(createCartButton("increase", "+", texts.increase, item.id));
+  row.appendChild(
+    createCartButton("remove", texts.removeItem, texts.removeItem, item.id),
+  );
 
   return row;
 }
@@ -279,6 +324,25 @@ function handleProductClick(event) {
   renderCart();
 }
 
+function handleCartClick(event) {
+  const action = event.target.getAttribute("data-action");
+  const id = Number(event.target.getAttribute("data-id"));
+
+  if (action === null) {
+    return;
+  }
+
+  if (action === "increase") {
+    addToCart(id);
+  } else if (action === "decrease") {
+    decreaseQuantity(id);
+  } else {
+    removeFromCart(id);
+  }
+
+  renderCart();
+}
+
 function handleCategoryChange(event) {
   state.selectedCategory = event.target.value;
   renderProducts();
@@ -300,5 +364,9 @@ document
 document
   .getElementById("product-list")
   .addEventListener("click", handleProductClick);
+
+document
+  .getElementById("cart-list")
+  .addEventListener("click", handleCartClick);
 
 window.onload = loadProducts;
