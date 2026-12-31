@@ -136,6 +136,7 @@ async function loadProducts() {
     setStatus("");
     renderCategories();
     renderProducts();
+    renderCart();
   } catch (error) {
     console.error(error);
     setStatus("loadError");
@@ -232,6 +233,41 @@ function addToCart(productId) {
   }
 }
 
+function findProduct(productId) {
+  return state.products.find(function (product) {
+    return product.id === productId;
+  });
+}
+
+function getCartTotal() {
+  return state.cart.reduce(function (total, item) {
+    return total + findProduct(item.id).price * item.quantity;
+  }, 0);
+}
+
+function createCartItem(item) {
+  const product = findProduct(item.id);
+  const row = document.createElement("li");
+  const linePrice = formatPrice(product.price * item.quantity);
+
+  row.textContent = `${product.title} × ${item.quantity}: ${linePrice}`;
+
+  return row;
+}
+
+function renderCart() {
+  const list = document.getElementById("cart-list");
+  list.innerHTML = "";
+
+  state.cart.forEach(function (item) {
+    list.appendChild(createCartItem(item));
+  });
+
+  document.getElementById("cart-empty").hidden = state.cart.length > 0;
+  document.getElementById("cart-total").textContent =
+    formatPrice(getCartTotal());
+}
+
 function handleProductClick(event) {
   const id = event.target.getAttribute("data-id");
 
@@ -240,11 +276,7 @@ function handleProductClick(event) {
   }
 
   addToCart(Number(id));
-}
-
-function handleCategoryChange(event) {
-  state.selectedCategory = event.target.value;
-  renderProducts();
+  renderCart();
 }
 
 function handleCategoryChange(event) {
@@ -256,7 +288,7 @@ document
   .getElementById("category-filter")
   .addEventListener("change", handleCategoryChange);
 
-  function handleSortChange(event) {
+function handleSortChange(event) {
   state.sortBy = event.target.value;
   renderProducts();
 }
