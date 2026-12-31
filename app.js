@@ -49,6 +49,8 @@ const TEXT = {
 const state = {
   language: "en",
   products: [],
+  selectedCategory: "all",
+  sortBy: "price-asc",
   statusKey: "",
 };
 
@@ -60,7 +62,7 @@ function applyLanguage() {
     const key = elements[i].getAttribute("data-i18n");
     elements[i].textContent = texts[key];
   }
- 
+
   document.documentElement.lang = state.language;
   document.getElementById("lang-button").textContent = texts.langButton;
 
@@ -106,12 +108,32 @@ async function fetchProducts() {
   return data.products;
 }
 
+function renderCategories() {
+  const select = document.getElementById("category-filter");
+
+  const allCategories = state.products.map(function (product) {
+    return product.category;
+  });
+
+  const uniqueCategories = allCategories.filter(function (category, index) {
+    return allCategories.indexOf(category) === index;
+  });
+
+  uniqueCategories.forEach(function (category) {
+    const option = document.createElement("option");
+    option.setAttribute("value", category);
+    option.textContent = category;
+    select.appendChild(option);
+  });
+}
+
 async function loadProducts() {
   setStatus("loading");
 
   try {
     state.products = await fetchProducts();
     setStatus("");
+    renderCategories();
     renderProducts();
   } catch (error) {
     console.error(error);
@@ -157,13 +179,67 @@ function createProductCard(product) {
   return item;
 }
 
+function sortProducts(products) {
+  const sorted = [...products];
+
+  sorted.sort(function (a, b) {
+    if (state.sortBy === "price-desc") {
+      return b.price - a.price;
+    }
+    if (state.sortBy === "title-asc") {
+      return a.title.localeCompare(b.title);
+    }
+    if (state.sortBy === "title-desc") {
+      return b.title.localeCompare(a.title);
+    }
+    return a.price - b.price;
+  });
+
+  return sorted;
+}
+
+function getVisibleProducts() {
+  let products = state.products;
+
+  if (state.selectedCategory !== "all") {
+    products = products.filter(function (product) {
+      return product.category === state.selectedCategory;
+    });
+  }
+
+  return sortProducts(products);
+}
+
 function renderProducts() {
   const list = document.getElementById("product-list");
   list.innerHTML = "";
 
-  state.products.forEach(function (product) {
+  getVisibleProducts().forEach(function (product) {
     list.appendChild(createProductCard(product));
   });
 }
+
+function handleCategoryChange(event) {
+  state.selectedCategory = event.target.value;
+  renderProducts();
+}
+
+function handleCategoryChange(event) {
+  state.selectedCategory = event.target.value;
+  renderProducts();
+}
+
+document
+  .getElementById("category-filter")
+  .addEventListener("change", handleCategoryChange);
+
+  function handleSortChange(event) {
+  state.sortBy = event.target.value;
+  renderProducts();
+}
+
+document
+  .getElementById("sort-select")
+  .addEventListener("change", handleSortChange);
 
 window.onload = loadProducts;
