@@ -59,14 +59,12 @@ function applyLanguage() {
   for (let i = 0; i < elements.length; i += 1) {
     const key = elements[i].getAttribute("data-i18n");
     elements[i].textContent = texts[key];
-
-    renderProducts();
-    renderStatus();
   }
-
+ 
   document.documentElement.lang = state.language;
   document.getElementById("lang-button").textContent = texts.langButton;
 
+  renderProducts();
   renderStatus();
 }
 
