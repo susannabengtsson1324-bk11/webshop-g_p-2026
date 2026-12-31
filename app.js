@@ -25,6 +25,8 @@ const TEXT = {
     increase: "Increase quantity",
     decrease: "Decrease quantity",
     removeItem: "Remove",
+    orderEmpty: "Your cart is empty. Add a product before you order.",
+    orderConfirmed: "Thank you! Your order has been placed.",
   },
   sv: {
     navProducts: "Produkter",
@@ -49,6 +51,8 @@ const TEXT = {
     increase: "Öka antal",
     decrease: "Minska antal",
     removeItem: "Ta bort",
+    orderEmpty: "Din varukorg är tom. Lägg till en produkt innan du beställer.",
+    orderConfirmed: "Tack! Köpet har gått igenom.",
   },
 };
 
@@ -324,6 +328,32 @@ function handleProductClick(event) {
   renderCart();
 }
 
+function createOrderSummary() {
+  const texts = TEXT[state.language];
+  let rows = "";
+
+  for (let i = 0; i < state.cart.length; i += 1) {
+    const item = state.cart[i];
+    const product = findProduct(item.id);
+    rows += `${product.title} × ${item.quantity}\n`;
+  }
+
+  const total = formatPrice(getCartTotal());
+
+  return `${texts.orderConfirmed}\n\n${rows}\n${texts.totalLabel}: ${total}`;
+}
+
+function handleOrder() {
+  if (state.cart.length === 0) {
+    alert(TEXT[state.language].orderEmpty);
+    return;
+  }
+
+  alert(createOrderSummary());
+  state.cart = [];
+  renderCart();
+}
+
 function handleCartClick(event) {
   const action = event.target.getAttribute("data-action");
   const id = Number(event.target.getAttribute("data-id"));
@@ -368,5 +398,7 @@ document
 document
   .getElementById("cart-list")
   .addEventListener("click", handleCartClick);
+
+document.getElementById("order-button").addEventListener("click", handleOrder);
 
 window.onload = loadProducts;
