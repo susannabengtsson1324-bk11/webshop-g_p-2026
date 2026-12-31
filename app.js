@@ -49,6 +49,7 @@ const TEXT = {
 const state = {
   language: "en",
   products: [],
+  cart: [],
   selectedCategory: "all",
   sortBy: "price-asc",
   statusKey: "",
@@ -219,6 +220,28 @@ function renderProducts() {
   });
 }
 
+function addToCart(productId) {
+  const item = state.cart.find(function (cartItem) {
+    return cartItem.id === productId;
+  });
+
+  if (item) {
+    item.quantity += 1;
+  } else {
+    state.cart.push({ id: productId, quantity: 1 });
+  }
+}
+
+function handleProductClick(event) {
+  const id = event.target.getAttribute("data-id");
+
+  if (id === null) {
+    return;
+  }
+
+  addToCart(Number(id));
+}
+
 function handleCategoryChange(event) {
   state.selectedCategory = event.target.value;
   renderProducts();
@@ -241,5 +264,9 @@ document
 document
   .getElementById("sort-select")
   .addEventListener("change", handleSortChange);
+
+document
+  .getElementById("product-list")
+  .addEventListener("click", handleProductClick);
 
 window.onload = loadProducts;
