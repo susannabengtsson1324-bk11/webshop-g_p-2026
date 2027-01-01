@@ -13,6 +13,8 @@ const SHOP_CATEGORIES = [
   "mobile-accessories",
 ];
 
+const CART_KEY = "corridor-supply-cart";
+
 const TEXT = {
   en: {
     navProducts: "Products",
@@ -170,6 +172,7 @@ async function loadProducts() {
     setStatus("");
     renderCategories();
     renderProducts();
+    loadCart();
     renderCart();
   } catch (error) {
     console.error(error);
@@ -297,6 +300,27 @@ function getCartTotal() {
   }, 0);
 }
 
+function saveCart() {
+  localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
+}
+
+function loadCart() {
+  const saved = localStorage.getItem(CART_KEY);
+
+  if (saved === null) {
+    return;
+  }
+
+  try {
+    state.cart = JSON.parse(saved).filter(function (item) {
+      return findProduct(item.id) !== undefined;
+    });
+  } catch (error) {
+    console.error(error);
+    state.cart = [];
+  }
+}
+
 function createCartButton(action, text, label, productId) {
   const button = document.createElement("button");
   button.setAttribute("type", "button");
@@ -352,6 +376,7 @@ function handleProductClick(event) {
   }
 
   addToCart(Number(id));
+  saveCart();
   renderCart();
 }
 
@@ -378,6 +403,7 @@ function handleOrder() {
 
   alert(createOrderSummary());
   state.cart = [];
+  saveCart();
   renderCart();
 }
 
@@ -397,6 +423,7 @@ function handleCartClick(event) {
     removeFromCart(id);
   }
 
+  saveCart();
   renderCart();
 }
 
