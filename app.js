@@ -14,6 +14,7 @@ const SHOP_CATEGORIES = [
 ];
 
 const CART_KEY = "corridor-supply-cart";
+const ORDERS_KEY = "corridor-supply-orders";
 
 const TEXT = {
   en: {
@@ -395,12 +396,43 @@ function createOrderSummary() {
   return `${texts.orderConfirmed}\n\n${rows}\n${texts.totalLabel}: ${total}`;
 }
 
+function loadOrders() {
+  const saved = localStorage.getItem(ORDERS_KEY);
+
+  if (saved === null) {
+    return [];
+  }
+
+  try {
+    return JSON.parse(saved);
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
+}
+
+function saveOrder() {
+  const orders = loadOrders();
+  const total = Number(getCartTotal().toFixed(2));
+
+  orders.push({
+    id: orders.length + 1,
+    date: new Date().toLocaleDateString("sv-SE"),
+    currency: "USD",
+    items: state.cart,
+    cashflows: [{ t: 0, amount: total }],
+  });
+
+  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+}
+
 function handleOrder() {
   if (state.cart.length === 0) {
     document.getElementById("cart-message").hidden = false;
     return;
   }
 
+  saveOrder();
   alert(createOrderSummary());
   state.cart = [];
   saveCart();
