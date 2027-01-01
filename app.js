@@ -333,6 +333,9 @@ function renderCart() {
 
   state.cart.forEach(function (item) {
     list.appendChild(createCartItem(item));
+      if (state.cart.length > 0) {
+    document.getElementById("cart-message").hidden = true;
+  }
   });
 
   document.getElementById("cart-empty").hidden = state.cart.length > 0;
@@ -368,7 +371,7 @@ function createOrderSummary() {
 
 function handleOrder() {
   if (state.cart.length === 0) {
-    alert(TEXT[state.language].orderEmpty);
+    document.getElementById("cart-message").hidden = false;
     return;
   }
 
