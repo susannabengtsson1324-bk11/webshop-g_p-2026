@@ -15,6 +15,7 @@ const SHOP_CATEGORIES = [
 
 const CART_KEY = "corridor-supply-cart";
 const ORDERS_KEY = "corridor-supply-orders";
+const TOP_RATING = 4.5;
 
 const TEXT = {
   en: {
@@ -43,6 +44,7 @@ const TEXT = {
     orderEmpty: "Your cart is empty. Add a product before you order.",
     orderConfirmed: "Thank you! Your order has been placed.",
     retry: "Try again",
+    topRated: "Top rated",
   },
   sv: {
     navProducts: "Produkter",
@@ -70,6 +72,7 @@ const TEXT = {
     orderEmpty: "Din varukorg är tom. Lägg till en produkt innan du beställer.",
     orderConfirmed: "Tack! Köpet har gått igenom.",
     retry: "Försök igen",
+    topRated: "Högt betyg",
   },
 };
 
@@ -211,6 +214,13 @@ function createProductCard(product) {
 
   card.appendChild(image);
   card.appendChild(title);
+  if (product.rating >= TOP_RATING) {
+    const badge = document.createElement("p");
+    badge.className = "badge";
+    badge.textContent =
+      `${TEXT[state.language].topRated}: ${product.rating} / 5`;
+    card.insertBefore(badge, title);
+  }
   card.appendChild(category);
   card.appendChild(price);
   card.appendChild(button);

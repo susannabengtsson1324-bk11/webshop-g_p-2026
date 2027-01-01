@@ -110,6 +110,17 @@ footer {
   border-color: var(--warning);
 }
 
+.badge {
+  display: inline-block;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  background-color: var(--lime);
+  border-radius: 0.5rem;
+  color: var(--bg-color);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 @media (max-width: 800px) {
   main {
     grid-template-columns: minmax(0, 1fr);
