@@ -39,6 +39,7 @@ const TEXT = {
     removeItem: "Remove",
     orderEmpty: "Your cart is empty. Add a product before you order.",
     orderConfirmed: "Thank you! Your order has been placed.",
+    retry: "Try again",
   },
   sv: {
     navProducts: "Produkter",
@@ -65,6 +66,7 @@ const TEXT = {
     removeItem: "Ta bort",
     orderEmpty: "Din varukorg är tom. Lägg till en produkt innan du beställer.",
     orderConfirmed: "Tack! Köpet har gått igenom.",
+    retry: "Försök igen",
   },
 };
 
@@ -108,12 +110,18 @@ document.getElementById("lang-button").addEventListener("click", toggleLanguage)
 
 function renderStatus() {
   const message = document.getElementById("status-message");
+  const retryButton = document.getElementById("retry-button");
+  const isError = state.statusKey === "loadError";
 
   if (state.statusKey === "") {
     message.textContent = "";
   } else {
     message.textContent = TEXT[state.language][state.statusKey];
   }
+
+  message.hidden = state.statusKey === "";
+  message.className = isError ? "banner banner--error" : "banner";
+  retryButton.hidden = !isError;
 }
 
 function setStatus(key) {
@@ -415,5 +423,7 @@ document
   .addEventListener("click", handleCartClick);
 
 document.getElementById("order-button").addEventListener("click", handleOrder);
+
+document.getElementById("retry-button").addEventListener("click", loadProducts);
 
 window.onload = loadProducts;
