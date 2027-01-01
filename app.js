@@ -22,23 +22,27 @@ const LOANS = [
     categories: ["vehicle", "motorcycle"],
     rate: 0.069,
     years: 6,
+    lifetime: 10,
   },
   {
     key: "loanHome",
     categories: ["furniture", "home-decoration", "kitchen-accessories"],
     rate: 0.045,
     years: 30,
+    lifetime: 10,
   },
   {
     key: "loanStudy",
     categories: ["laptops", "tablets", "smartphones", "mobile-accessories"],
     rate: 0.038,
     years: 12,
+    lifetime: 4,
   },
 ];
 
 const BUSINESS_LOAN = { key: "loanBusiness", rate: 0.072, years: 10 };
 const LOAN_MIN_AMOUNT = 1000;
+const DEFAULT_OWN_RATE = 4;
 
 const TEXT = {
   en: {
@@ -78,6 +82,25 @@ const TEXT = {
     perMonth: "per month",
     years: "years",
     totalInterest: "Total interest",
+    loanTitle: "Loan calculator",
+    loanOpen: "Adjust the loan",
+    loanYears: "Term in years",
+    loanDown: "Down payment, USD",
+    loanOwnRate: "What could your own money earn per year, in %?",
+    loanNote:
+      "Estimates with example rates, not a loan offer. A higher expected return also means higher risk.",
+    loanInvalid:
+      "Enter a term of 1 to 30 years and a down payment below the price.",
+    loanMonthly: "Monthly payment",
+    loanTotalCost: "Total cost with the loan",
+    loanRateLower: "Per month if the rate is 1 percentage point lower",
+    loanRateHigher: "Per month if the rate is 1 percentage point higher",
+    loanToday: "The loan payments in today's money",
+    loanCashWins: "Paying cash costs less, in today's money, by",
+    loanLoanWins: "The loan costs less, in today's money, by",
+    loanEqual: "Cash and loan cost the same in today's money.",
+    loanTooLong:
+      "The loan runs longer than the product is expected to last. Years expected",
   },
   sv: {
     navProducts: "Produkter",
@@ -116,6 +139,25 @@ const TEXT = {
     perMonth: "per månad",
     years: "år",
     totalInterest: "Total ränta",
+    loanTitle: "Lånekalkylator",
+    loanOpen: "Anpassa lånet",
+    loanYears: "Löptid i år",
+    loanDown: "Kontantinsats, USD",
+    loanOwnRate: "Vad kan dina egna pengar ge per år, i %?",
+    loanNote:
+      "Uppskattningar med exempelräntor, inte ett låneerbjudande. Högre förväntad avkastning betyder också högre risk.",
+    loanInvalid:
+      "Ange en löptid på 1 till 30 år och en kontantinsats som är lägre än priset.",
+    loanMonthly: "Månadsbetalning",
+    loanTotalCost: "Total kostnad med lånet",
+    loanRateLower: "Per månad om räntan är 1 procentenhet lägre",
+    loanRateHigher: "Per månad om räntan är 1 procentenhet högre",
+    loanToday: "Lånets betalningar i dagens penningvärde",
+    loanCashWins:
+      "Att betala kontant kostar mindre, i dagens penningvärde, med",
+    loanLoanWins: "Lånet kostar mindre, i dagens penningvärde, med",
+    loanEqual: "Kontant och lån kostar lika mycket i dagens penningvärde.",
+    loanTooLong: "Lånet är längre än vad produkten väntas hålla. Förväntade år",
   },
 };
 
@@ -124,6 +166,7 @@ const state = {
   products: [],
   cart: [],
   buyer: "private",
+  loan: null,
   selectedCategory: "all",
   sortBy: "price-asc",
   statusKey: "",
@@ -143,6 +186,7 @@ function applyLanguage() {
 
   renderProducts();
   renderCart();
+  renderLoanPanel();
   renderStatus();
 }
 
@@ -156,7 +200,9 @@ function toggleLanguage() {
   applyLanguage();
 }
 
-document.getElementById("lang-button").addEventListener("click", toggleLanguage);
+document
+  .getElementById("lang-button")
+  .addEventListener("click", toggleLanguage);
 
 function renderStatus() {
   const message = document.getElementById("status-message");
@@ -232,14 +278,18 @@ function formatPrice(amount) {
   return `${amount.toFixed(2)} USD`;
 }
 
+function findCategoryLoan(category) {
+  return LOANS.find(function (loan) {
+    return loan.categories.includes(category);
+  });
+}
+
 function findLoan(category) {
   if (state.buyer === "company") {
     return BUSINESS_LOAN;
   }
 
-  return LOANS.find(function (loan) {
-    return loan.categories.includes(category);
-  });
+  return findCategoryLoan(category);
 }
 
 function getMonthlyPayment(amount, rate, years) {
@@ -253,20 +303,109 @@ function getTotalInterest(amount, rate, years) {
   return getMonthlyPayment(amount, rate, years) * years * 12 - amount;
 }
 
-function createLoanEstimate(category, amount) {
+// What a row of equal monthly payments is worth today.
+function getPresentValue(payment, yearlyRate, months) {
+  const monthlyRate = yearlyRate / 12;
+
+  if (monthlyRate === 0) {
+    return payment * months;
+  }
+
+  return (payment * (1 - (1 + monthlyRate) ** -months)) / monthlyRate;
+}
+
+function createLoanEstimate(title, category, amount) {
   const texts = TEXT[state.language];
   const loan = findLoan(category);
   const monthly = getMonthlyPayment(amount, loan.rate, loan.years);
   const interest = getTotalInterest(amount, loan.rate, loan.years);
 
-  const estimate = document.createElement("p");
+  const estimate = document.createElement("div");
   estimate.className = "loan-estimate";
-  estimate.textContent =
+
+  const info = document.createElement("p");
+  info.textContent =
     `${texts[loan.key]}, ${loan.years} ${texts.years}: ` +
     `${formatPrice(monthly)} ${texts.perMonth}. ` +
     `${texts.totalInterest}: ${formatPrice(interest)}`;
 
+  const button = document.createElement("button");
+  button.setAttribute("type", "button");
+  button.setAttribute("data-loan-title", title);
+  button.setAttribute("data-loan-category", category);
+  button.setAttribute("data-loan-amount", amount);
+  button.textContent = texts.loanOpen;
+
+  estimate.appendChild(info);
+  estimate.appendChild(button);
+
   return estimate;
+}
+
+function createLoanResults(loan) {
+  const texts = TEXT[state.language];
+  const { category, amount, years, downPayment, ownRate } = state.loan;
+  const borrowed = amount - downPayment;
+  const months = years * 12;
+  const monthly = getMonthlyPayment(borrowed, loan.rate, years);
+  const interest = getTotalInterest(borrowed, loan.rate, years);
+  const lower = getMonthlyPayment(borrowed, loan.rate - 0.01, years);
+  const higher = getMonthlyPayment(borrowed, loan.rate + 0.01, years);
+  const today = getPresentValue(monthly, ownRate / 100, months);
+  const difference = today - borrowed;
+  const { lifetime } = findCategoryLoan(category);
+
+  const rows = [
+    `${texts.loanMonthly}: ${formatPrice(monthly)}`,
+    `${texts.totalInterest}: ${formatPrice(interest)}`,
+    `${texts.loanTotalCost}: ${formatPrice(amount + interest)}`,
+    `${texts.loanRateLower}: ${formatPrice(lower)}`,
+    `${texts.loanRateHigher}: ${formatPrice(higher)}`,
+    `${texts.loanToday}: ${formatPrice(today)}`,
+  ];
+
+  if (Math.abs(difference) < 1) {
+    rows.push(texts.loanEqual);
+  } else if (difference > 0) {
+    rows.push(`${texts.loanCashWins}: ${formatPrice(difference)}`);
+  } else {
+    rows.push(`${texts.loanLoanWins}: ${formatPrice(-difference)}`);
+  }
+
+  if (years > lifetime) {
+    rows.push(`${texts.loanTooLong}: ${lifetime}`);
+  }
+
+  return rows;
+}
+
+function renderLoanPanel() {
+  const panel = document.getElementById("loan-panel");
+  panel.hidden = state.loan === null;
+
+  if (state.loan === null) {
+    return;
+  }
+
+  const texts = TEXT[state.language];
+  const { title, category, amount, years, downPayment } = state.loan;
+  const loan = findLoan(category);
+  const list = document.getElementById("loan-results");
+  const isValid =
+    years >= 1 && years <= 30 && downPayment >= 0 && downPayment < amount;
+
+  document.getElementById("loan-subject").textContent =
+    `${title}, ${formatPrice(amount)}. ` +
+    `${texts[loan.key]}, ${(loan.rate * 100).toFixed(1)} %`;
+  list.innerHTML = "";
+
+  const rows = isValid ? createLoanResults(loan) : [texts.loanInvalid];
+
+  rows.forEach(function (text) {
+    const row = document.createElement("li");
+    row.textContent = text;
+    list.appendChild(row);
+  });
 }
 
 function createProductCard(product) {
@@ -299,8 +438,7 @@ function createProductCard(product) {
   if (product.rating >= TOP_RATING) {
     const badge = document.createElement("p");
     badge.className = "badge";
-    badge.textContent =
-      `${TEXT[state.language].topRated}: ${product.rating} / 5`;
+    badge.textContent = `${TEXT[state.language].topRated}: ${product.rating} / 5`;
     card.insertBefore(badge, title);
   }
 
@@ -308,7 +446,9 @@ function createProductCard(product) {
   card.appendChild(price);
 
   if (product.price >= LOAN_MIN_AMOUNT) {
-    card.appendChild(createLoanEstimate(product.category, product.price));
+    card.appendChild(
+      createLoanEstimate(product.title, product.category, product.price),
+    );
   }
 
   card.appendChild(button);
@@ -438,8 +578,7 @@ function createCartItem(item) {
   const info = document.createElement("p");
   const amount = product.price * item.quantity;
 
-  info.textContent =
-    `${product.title} × ${item.quantity}: ${formatPrice(amount)}`;
+  info.textContent = `${product.title} × ${item.quantity}: ${formatPrice(amount)}`;
 
   row.appendChild(info);
   row.appendChild(createCartButton("decrease", "−", texts.decrease, item.id));
@@ -449,7 +588,8 @@ function createCartItem(item) {
   );
 
   if (amount >= LOAN_MIN_AMOUNT) {
-    row.appendChild(createLoanEstimate(product.category, amount));
+    const title = `${product.title} × ${item.quantity}`;
+    row.appendChild(createLoanEstimate(title, product.category, amount));
   }
 
   return row;
@@ -562,11 +702,62 @@ function handleCartClick(event) {
   renderCart();
 }
 
+function fillLoanInputs() {
+  document.getElementById("loan-years").value = state.loan.years;
+  document.getElementById("loan-down").value = state.loan.downPayment;
+  document.getElementById("loan-own-rate").value = state.loan.ownRate;
+}
+
+function handleLoanClick(event) {
+  const category = event.target.getAttribute("data-loan-category");
+
+  if (category === null) {
+    return;
+  }
+
+  state.loan = {
+    title: event.target.getAttribute("data-loan-title"),
+    category: category,
+    amount: Number(event.target.getAttribute("data-loan-amount")),
+    years: findLoan(category).years,
+    downPayment: 0,
+    ownRate: DEFAULT_OWN_RATE,
+  };
+
+  fillLoanInputs();
+  renderLoanPanel();
+  document.getElementById("loan-panel").scrollIntoView();
+}
+
+function handleLoanInput() {
+  state.loan.years = Number(document.getElementById("loan-years").value);
+  state.loan.downPayment = Number(document.getElementById("loan-down").value);
+  state.loan.ownRate = Number(document.getElementById("loan-own-rate").value);
+  renderLoanPanel();
+}
+
 function handleBuyerChange(event) {
   state.buyer = event.target.value;
+
+  if (state.loan !== null) {
+    state.loan.years = findLoan(state.loan.category).years;
+    fillLoanInputs();
+  }
+
   renderProducts();
   renderCart();
+  renderLoanPanel();
 }
+
+document
+  .getElementById("product-list")
+  .addEventListener("click", handleLoanClick);
+
+document.getElementById("cart-list").addEventListener("click", handleLoanClick);
+
+document
+  .getElementById("loan-panel")
+  .addEventListener("input", handleLoanInput);
 
 document
   .getElementById("buyer-type")
@@ -594,9 +785,7 @@ document
   .getElementById("product-list")
   .addEventListener("click", handleProductClick);
 
-document
-  .getElementById("cart-list")
-  .addEventListener("click", handleCartClick);
+document.getElementById("cart-list").addEventListener("click", handleCartClick);
 
 document.getElementById("order-button").addEventListener("click", handleOrder);
 
