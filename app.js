@@ -1,5 +1,17 @@
 "use strict";
-const API_URL = "https://dummyjson.com/products";
+const API_URL = "https://dummyjson.com/products?limit=0";
+
+const SHOP_CATEGORIES = [
+  "vehicle",
+  "motorcycle",
+  "furniture",
+  "home-decoration",
+  "kitchen-accessories",
+  "laptops",
+  "tablets",
+  "smartphones",
+  "mobile-accessories",
+];
 
 const TEXT = {
   en: {
@@ -78,7 +90,7 @@ function applyLanguage() {
   document.getElementById("lang-button").textContent = texts.langButton;
 
   renderProducts();
-  renderCart()
+  renderCart();
   renderStatus();
 }
 
@@ -117,7 +129,10 @@ async function fetchProducts() {
   }
 
   const data = await response.json();
-  return data.products;
+
+  return data.products.filter(function (product) {
+    return SHOP_CATEGORIES.includes(product.category);
+  });
 }
 
 function renderCategories() {
