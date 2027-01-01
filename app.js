@@ -16,6 +16,26 @@ const SHOP_CATEGORIES = [
 const CART_KEY = "corridor-supply-cart";
 const ORDERS_KEY = "corridor-supply-orders";
 const TOP_RATING = 4.5;
+const LOANS = [
+  {
+    key: "loanAuto",
+    categories: ["vehicle", "motorcycle"],
+    rate: 0.069,
+    years: 6,
+  },
+  {
+    key: "loanHome",
+    categories: ["furniture", "home-decoration", "kitchen-accessories"],
+    rate: 0.045,
+    years: 30,
+  },
+  {
+    key: "loanStudy",
+    categories: ["laptops", "tablets", "smartphones", "mobile-accessories"],
+    rate: 0.038,
+    years: 12,
+  },
+];
 
 const TEXT = {
   en: {
@@ -186,6 +206,23 @@ async function loadProducts() {
 
 function formatPrice(amount) {
   return `${amount.toFixed(2)} USD`;
+}
+
+function findLoan(category) {
+  return LOANS.find(function (loan) {
+    return loan.categories.includes(category);
+  });
+}
+
+function getMonthlyPayment(amount, rate, years) {
+  const monthlyRate = rate / 12;
+  const months = years * 12;
+
+  return (amount * monthlyRate) / (1 - (1 + monthlyRate) ** -months);
+}
+
+function getTotalInterest(amount, rate, years) {
+  return getMonthlyPayment(amount, rate, years) * years * 12 - amount;
 }
 
 function createProductCard(product) {
