@@ -147,7 +147,8 @@ footer {
   margin-top: 0.75rem;
 }
 
-#payment-terms label {
+#payment-terms label,
+label[for="monthly-saving"] {
   display: block;
 }
 

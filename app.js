@@ -44,6 +44,9 @@ const BUSINESS_LOAN = { key: "loanBusiness", rate: 0.072, years: 10 };
 const LOAN_MIN_AMOUNT = 1000;
 const DEFAULT_OWN_RATE = 4;
 const IMPACT_MONTHS = 3;
+const CURRENCY_RATES = { USD: 1, EUR: 0.92, SEK: 10.5 };
+const GROWTH_RATES = [0.03, 0.05, 0.08];
+const GROWTH_YEARS = 5;
 
 const TEXT = {
   en: {
@@ -90,6 +93,11 @@ const TEXT = {
     termsFirst: "First payment, in one month",
     termsToday: "All payments in today's money",
     discountSaved: "Saved by discounts",
+    currencyLabel: "Currency",
+    currencyNote: "Example exchange rates: 1 USD = 0.92 EUR = 10.50 SEK.",
+    savingLabel: "Expected monthly saving, USD (optional)",
+    savingPayback: "Months until the saving has paid for the order",
+    growth: "If you invest the total instead: value in 5 years at",
     impact: "Cash impact",
     impactLow: "low",
     impactMedium: "medium",
@@ -159,6 +167,11 @@ const TEXT = {
     termsFirst: "Första betalningen, om en månad",
     termsToday: "Alla betalningar i dagens penningvärde",
     discountSaved: "Sparat genom rabatter",
+    currencyLabel: "Valuta",
+    currencyNote: "Exempelkurser: 1 USD = 0,92 EUR = 10,50 SEK.",
+    savingLabel: "Förväntad besparing per månad, USD (valfritt)",
+    savingPayback: "Månader tills besparingen har betalat beställningen",
+    growth: "Om du investerar summan i stället: värde om 5 år vid",
     impact: "Kassapåverkan",
     impactLow: "låg",
     impactMedium: "medel",
@@ -193,6 +206,8 @@ const state = {
   buyer: "private",
   loan: null,
   terms: 0,
+  currency: "USD",
+  monthlySaving: 0,
   selectedCategory: "all",
   sortBy: "price-asc",
   statusKey: "",
@@ -300,8 +315,11 @@ async function loadProducts() {
   }
 }
 
+// All amounts are counted in USD and converted only when they are shown.
 function formatPrice(amount) {
-  return `${amount.toFixed(2)} USD`;
+  const converted = amount * CURRENCY_RATES[state.currency];
+
+  return `${converted.toFixed(2)} ${state.currency}`;
 }
 
 function findCategoryLoan(category) {
@@ -327,6 +345,10 @@ function getMonthlyPayment(amount, rate, years) {
 
 function getTotalInterest(amount, rate, years) {
   return getMonthlyPayment(amount, rate, years) * years * 12 - amount;
+}
+
+function getFutureValue(amount, yearlyRate, years) {
+  return amount * (1 + yearlyRate) ** years;
 }
 
 // What a row of equal monthly payments is worth today.
@@ -704,6 +726,16 @@ function renderCartInsights() {
     );
   }
 
+  if (state.monthlySaving > 0) {
+    const months = Math.ceil(getCartTotal() / state.monthlySaving);
+    rows.push(`${texts.savingPayback}: ${months}`);
+  }
+
+  GROWTH_RATES.forEach(function (rate) {
+    const value = getFutureValue(getCartTotal(), rate, GROWTH_YEARS);
+    rows.push(`${texts.growth} ${rate * 100} %: ${formatPrice(value)}`);
+  });
+
   rows.forEach(function (text) {
     const row = document.createElement("li");
     row.textContent = text;
@@ -867,6 +899,26 @@ function handleTermsChange(event) {
 document
   .getElementById("payment-terms")
   .addEventListener("change", handleTermsChange);
+
+function handleSavingInput(event) {
+  state.monthlySaving = Number(event.target.value);
+  renderCartInsights();
+}
+
+document
+  .getElementById("monthly-saving")
+  .addEventListener("input", handleSavingInput);
+
+function handleCurrencyChange(event) {
+  state.currency = event.target.value;
+  renderProducts();
+  renderCart();
+  renderLoanPanel();
+}
+
+document
+  .getElementById("currency-select")
+  .addEventListener("change", handleCurrencyChange);
 
 function handleBuyerChange(event) {
   state.buyer = event.target.value;
