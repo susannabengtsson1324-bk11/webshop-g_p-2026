@@ -37,6 +37,9 @@ const LOANS = [
   },
 ];
 
+const BUSINESS_LOAN = { key: "loanBusiness", rate: 0.072, years: 10 };
+const LOAN_MIN_AMOUNT = 1000;
+
 const TEXT = {
   en: {
     navProducts: "Products",
@@ -65,6 +68,16 @@ const TEXT = {
     orderConfirmed: "Thank you! Your order has been placed.",
     retry: "Try again",
     topRated: "Top rated",
+    buyerLabel: "I am buying as",
+    buyerPrivate: "Private person",
+    buyerCompany: "Company",
+    loanAuto: "Auto Loan",
+    loanHome: "Added to your mortgage",
+    loanStudy: "Education Loan",
+    loanBusiness: "Business Loan",
+    perMonth: "per month",
+    years: "years",
+    totalInterest: "Total interest",
   },
   sv: {
     navProducts: "Produkter",
@@ -93,6 +106,16 @@ const TEXT = {
     orderConfirmed: "Tack! Köpet har gått igenom.",
     retry: "Försök igen",
     topRated: "Högt betyg",
+    buyerLabel: "Jag handlar som",
+    buyerPrivate: "Privatperson",
+    buyerCompany: "Företag",
+    loanAuto: "Billån",
+    loanHome: "Som en del av bolånet",
+    loanStudy: "Studielån",
+    loanBusiness: "Företagslån",
+    perMonth: "per månad",
+    years: "år",
+    totalInterest: "Total ränta",
   },
 };
 
@@ -100,6 +123,7 @@ const state = {
   language: "en",
   products: [],
   cart: [],
+  buyer: "private",
   selectedCategory: "all",
   sortBy: "price-asc",
   statusKey: "",
@@ -209,6 +233,10 @@ function formatPrice(amount) {
 }
 
 function findLoan(category) {
+  if (state.buyer === "company") {
+    return BUSINESS_LOAN;
+  }
+
   return LOANS.find(function (loan) {
     return loan.categories.includes(category);
   });
@@ -223,6 +251,22 @@ function getMonthlyPayment(amount, rate, years) {
 
 function getTotalInterest(amount, rate, years) {
   return getMonthlyPayment(amount, rate, years) * years * 12 - amount;
+}
+
+function createLoanEstimate(category, amount) {
+  const texts = TEXT[state.language];
+  const loan = findLoan(category);
+  const monthly = getMonthlyPayment(amount, loan.rate, loan.years);
+  const interest = getTotalInterest(amount, loan.rate, loan.years);
+
+  const estimate = document.createElement("p");
+  estimate.className = "loan-estimate";
+  estimate.textContent =
+    `${texts[loan.key]}, ${loan.years} ${texts.years}: ` +
+    `${formatPrice(monthly)} ${texts.perMonth}. ` +
+    `${texts.totalInterest}: ${formatPrice(interest)}`;
+
+  return estimate;
 }
 
 function createProductCard(product) {
@@ -251,6 +295,7 @@ function createProductCard(product) {
 
   card.appendChild(image);
   card.appendChild(title);
+
   if (product.rating >= TOP_RATING) {
     const badge = document.createElement("p");
     badge.className = "badge";
@@ -258,8 +303,14 @@ function createProductCard(product) {
       `${TEXT[state.language].topRated}: ${product.rating} / 5`;
     card.insertBefore(badge, title);
   }
+
   card.appendChild(category);
   card.appendChild(price);
+
+  if (product.price >= LOAN_MIN_AMOUNT) {
+    card.appendChild(createLoanEstimate(product.category, product.price));
+  }
+
   card.appendChild(button);
   item.appendChild(card);
 
@@ -385,9 +436,10 @@ function createCartItem(item) {
   const product = findProduct(item.id);
   const row = document.createElement("li");
   const info = document.createElement("p");
-  const linePrice = formatPrice(product.price * item.quantity);
+  const amount = product.price * item.quantity;
 
-  info.textContent = `${product.title} × ${item.quantity}: ${linePrice}`;
+  info.textContent =
+    `${product.title} × ${item.quantity}: ${formatPrice(amount)}`;
 
   row.appendChild(info);
   row.appendChild(createCartButton("decrease", "−", texts.decrease, item.id));
@@ -395,6 +447,10 @@ function createCartItem(item) {
   row.appendChild(
     createCartButton("remove", texts.removeItem, texts.removeItem, item.id),
   );
+
+  if (amount >= LOAN_MIN_AMOUNT) {
+    row.appendChild(createLoanEstimate(product.category, amount));
+  }
 
   return row;
 }
@@ -505,6 +561,16 @@ function handleCartClick(event) {
   saveCart();
   renderCart();
 }
+
+function handleBuyerChange(event) {
+  state.buyer = event.target.value;
+  renderProducts();
+  renderCart();
+}
+
+document
+  .getElementById("buyer-type")
+  .addEventListener("change", handleBuyerChange);
 
 function handleCategoryChange(event) {
   state.selectedCategory = event.target.value;

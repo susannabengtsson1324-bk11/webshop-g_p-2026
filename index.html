@@ -27,6 +27,17 @@
         <h2 data-i18n="productsTitle">Products</h2>
 
         <label for="category-filter" data-i18n="categoryLabel">Category</label>
+        <fieldset id="buyer-type">
+          <legend data-i18n="buyerLabel">I am buying as</legend>
+          <label>
+            <input type="radio" name="buyer" value="private" checked />
+            <span data-i18n="buyerPrivate">Private person</span>
+          </label>
+          <label>
+            <input type="radio" name="buyer" value="company" />
+            <span data-i18n="buyerCompany">Company</span>
+          </label>
+        </fieldset>
         <select id="category-filter">
           <option value="all" data-i18n="allProducts">All products</option>
         </select>
