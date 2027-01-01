@@ -91,6 +91,24 @@
           <span data-i18n="totalLabel">Total</span>:
           <strong id="cart-total">0</strong>
         </p>
+
+        <fieldset id="payment-terms">
+          <legend data-i18n="termsLabel">How do you want to pay?</legend>
+          <label>
+            <input type="radio" name="terms" value="0" checked />
+            <span data-i18n="termsNow">Pay now</span>
+          </label>
+          <label>
+            <input type="radio" name="terms" value="3" />
+            <span data-i18n="terms3">3 monthly payments</span>
+          </label>
+          <label>
+            <input type="radio" name="terms" value="6" />
+            <span data-i18n="terms6">6 monthly payments</span>
+          </label>
+        </fieldset>
+        <ul id="cart-insights"></ul>
+
         <p
           id="cart-message"
           class="banner banner--error"

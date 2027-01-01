@@ -127,7 +127,8 @@ footer {
   font-size: 0.875rem;
 }
 
-#buyer-type {
+#buyer-type,
+#payment-terms {
   margin-bottom: 1rem;
   border: 1px solid var(--accent-color);
   border-radius: 0.75rem;
@@ -146,7 +147,20 @@ footer {
   margin-top: 0.75rem;
 }
 
-#loan-results {
+#payment-terms label {
+  display: block;
+}
+
+.cash-impact {
+  font-size: 0.875rem;
+}
+
+.cash-impact--high {
+  color: var(--warning);
+}
+
+#loan-results,
+#cart-insights {
   color: var(--gold);
 }
 

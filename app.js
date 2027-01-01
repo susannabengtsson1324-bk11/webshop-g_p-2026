@@ -43,6 +43,7 @@ const LOANS = [
 const BUSINESS_LOAN = { key: "loanBusiness", rate: 0.072, years: 10 };
 const LOAN_MIN_AMOUNT = 1000;
 const DEFAULT_OWN_RATE = 4;
+const IMPACT_MONTHS = 3;
 
 const TEXT = {
   en: {
@@ -82,6 +83,18 @@ const TEXT = {
     perMonth: "per month",
     years: "years",
     totalInterest: "Total interest",
+    termsLabel: "How do you want to pay?",
+    termsNow: "Pay now",
+    terms3: "3 monthly payments",
+    terms6: "6 monthly payments",
+    termsFirst: "First payment, in one month",
+    termsToday: "All payments in today's money",
+    discountSaved: "Saved by discounts",
+    impact: "Cash impact",
+    impactLow: "low",
+    impactMedium: "medium",
+    impactHigh: "high",
+    impactOver: "per month over 3 months",
     loanTitle: "Loan calculator",
     loanOpen: "Adjust the loan",
     loanYears: "Term in years",
@@ -139,6 +152,18 @@ const TEXT = {
     perMonth: "per månad",
     years: "år",
     totalInterest: "Total ränta",
+    termsLabel: "Hur vill du betala?",
+    termsNow: "Betala nu",
+    terms3: "3 månadsbetalningar",
+    terms6: "6 månadsbetalningar",
+    termsFirst: "Första betalningen, om en månad",
+    termsToday: "Alla betalningar i dagens penningvärde",
+    discountSaved: "Sparat genom rabatter",
+    impact: "Kassapåverkan",
+    impactLow: "låg",
+    impactMedium: "medel",
+    impactHigh: "hög",
+    impactOver: "per månad i 3 månader",
     loanTitle: "Lånekalkylator",
     loanOpen: "Anpassa lånet",
     loanYears: "Löptid i år",
@@ -167,6 +192,7 @@ const state = {
   cart: [],
   buyer: "private",
   loan: null,
+  terms: 0,
   selectedCategory: "all",
   sortBy: "price-asc",
   statusKey: "",
@@ -314,6 +340,30 @@ function getPresentValue(payment, yearlyRate, months) {
   return (payment * (1 - (1 + monthlyRate) ** -months)) / monthlyRate;
 }
 
+function getImpactKey(price) {
+  if (price < 50) {
+    return "impactLow";
+  }
+  if (price <= 500) {
+    return "impactMedium";
+  }
+  return "impactHigh";
+}
+
+function createCashImpact(price) {
+  const texts = TEXT[state.language];
+  const key = getImpactKey(price);
+  const impact = document.createElement("p");
+
+  impact.className =
+    key === "impactHigh" ? "cash-impact cash-impact--high" : "cash-impact";
+  impact.textContent =
+    `${texts.impact}: ${texts[key]}, ` +
+    `${formatPrice(price / IMPACT_MONTHS)} ${texts.impactOver}`;
+
+  return impact;
+}
+
 function createLoanEstimate(title, category, amount) {
   const texts = TEXT[state.language];
   const loan = findLoan(category);
@@ -444,6 +494,7 @@ function createProductCard(product) {
 
   card.appendChild(category);
   card.appendChild(price);
+  card.appendChild(createCashImpact(product.price));
 
   if (product.price >= LOAN_MIN_AMOUNT) {
     card.appendChild(
@@ -539,6 +590,43 @@ function getCartTotal() {
   }, 0);
 }
 
+// The price is what the customer pays. The saving is counted from the
+// price before the discount.
+function getDiscountSaving() {
+  return state.cart.reduce(function (total, item) {
+    const product = findProduct(item.id);
+    const fullPrice = product.price / (1 - product.discountPercentage / 100);
+
+    return total + (fullPrice - product.price) * item.quantity;
+  }, 0);
+}
+
+// Splits the total into cash flows. t is the time in years: 1 / 12 is a month.
+// It counts in cents, so the payments always add up to the total.
+function createCashflows(total, months) {
+  if (months === 0) {
+    return [{ t: 0, amount: total }];
+  }
+
+  const cents = Math.round(total * 100);
+  const share = Math.floor(cents / months);
+  const extraCents = cents % months;
+  const cashflows = [];
+
+  for (let month = 1; month <= months; month += 1) {
+    const extra = month <= extraCents ? 1 : 0;
+    cashflows.push({ t: month / 12, amount: (share + extra) / 100 });
+  }
+
+  return cashflows;
+}
+
+function getCashflowsToday(cashflows, yearlyRate) {
+  return cashflows.reduce(function (total, cashflow) {
+    return total + cashflow.amount / (1 + yearlyRate) ** cashflow.t;
+  }, 0);
+}
+
 function saveCart() {
   localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
 }
@@ -595,6 +683,34 @@ function createCartItem(item) {
   return row;
 }
 
+function renderCartInsights() {
+  const texts = TEXT[state.language];
+  const list = document.getElementById("cart-insights");
+  list.innerHTML = "";
+
+  if (state.cart.length === 0) {
+    return;
+  }
+
+  const rows = [`${texts.discountSaved}: ${formatPrice(getDiscountSaving())}`];
+
+  if (state.terms > 0) {
+    const cashflows = createCashflows(getCartTotal(), state.terms);
+    const today = getCashflowsToday(cashflows, DEFAULT_OWN_RATE / 100);
+
+    rows.push(`${texts.termsFirst}: ${formatPrice(cashflows[0].amount)}`);
+    rows.push(
+      `${texts.termsToday} (${DEFAULT_OWN_RATE} %): ${formatPrice(today)}`,
+    );
+  }
+
+  rows.forEach(function (text) {
+    const row = document.createElement("li");
+    row.textContent = text;
+    list.appendChild(row);
+  });
+}
+
 function renderCart() {
   const list = document.getElementById("cart-list");
   list.innerHTML = "";
@@ -610,6 +726,8 @@ function renderCart() {
   if (state.cart.length > 0) {
     document.getElementById("cart-message").hidden = true;
   }
+
+  renderCartInsights();
 }
 
 function handleProductClick(event) {
@@ -636,7 +754,12 @@ function createOrderSummary() {
 
   const total = formatPrice(getCartTotal());
 
-  return `${texts.orderConfirmed}\n\n${rows}\n${texts.totalLabel}: ${total}`;
+  const termsKey = state.terms === 0 ? "termsNow" : `terms${state.terms}`;
+
+  return (
+    `${texts.orderConfirmed}\n\n${rows}\n` +
+    `${texts.totalLabel}: ${total}\n${texts[termsKey]}`
+  );
 }
 
 function loadOrders() {
@@ -663,7 +786,7 @@ function saveOrder() {
     date: new Date().toLocaleDateString("sv-SE"),
     currency: "USD",
     items: state.cart,
-    cashflows: [{ t: 0, amount: total }],
+    cashflows: createCashflows(total, state.terms),
   });
 
   localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
@@ -735,6 +858,15 @@ function handleLoanInput() {
   state.loan.ownRate = Number(document.getElementById("loan-own-rate").value);
   renderLoanPanel();
 }
+
+function handleTermsChange(event) {
+  state.terms = Number(event.target.value);
+  renderCart();
+}
+
+document
+  .getElementById("payment-terms")
+  .addEventListener("change", handleTermsChange);
 
 function handleBuyerChange(event) {
   state.buyer = event.target.value;
