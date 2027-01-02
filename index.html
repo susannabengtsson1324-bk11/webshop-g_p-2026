@@ -184,6 +184,36 @@
           Price and stock come from the shop. Cost and sales are your own
           assumptions.
         </p>
+
+        <h2 data-i18n="cashTitle">When does the money move?</h2>
+        <p data-i18n="cashHelp">
+          Customers pay by their payment terms. The shop pays its suppliers in
+          the month of the order.
+        </p>
+        <p id="cash-empty" data-i18n="cashEmpty">
+          No orders yet. Place an order in the shop to see its cash flow.
+        </p>
+        <div id="cash-results" hidden>
+          <p id="cash-verdict"></p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="cashMonth">Month</th>
+                  <th scope="col" data-i18n="cashIn">Money in</th>
+                  <th scope="col" data-i18n="cashOut">Money out</th>
+                  <th scope="col" data-i18n="cashBalance">Balance</th>
+                </tr>
+              </thead>
+              <tbody id="cash-rows"></tbody>
+            </table>
+          </div>
+          <h3 data-i18n="ordersTitle">Orders</h3>
+          <ul id="orders-list"></ul>
+          <button type="button" id="clear-orders" data-i18n="ordersClear">
+            Delete all saved orders
+          </button>
+        </div>
       </section>
     </main>
     <footer>

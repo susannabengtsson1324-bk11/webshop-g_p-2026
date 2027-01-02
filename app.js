@@ -83,6 +83,22 @@ const TEXT = {
     perHundred: "earned per month for every 100 tied up",
     noStock: "Nothing in stock, so nothing can be sold.",
     bestUse: "Uses its money best",
+    cashTitle: "When does the money move?",
+    cashHelp:
+      "Customers pay by their payment terms. The shop pays its suppliers in the month of the order.",
+    cashEmpty:
+      "No orders yet. Place an order in the shop to see its cash flow.",
+    cashMonth: "Month",
+    cashIn: "Money in",
+    cashOut: "Money out",
+    cashBalance: "Balance",
+    cashNeverShort: "The balance never goes below zero.",
+    cashShort: "The orders are profitable, but the shop is short of cash until",
+    cashLoss: "The orders bring in less than they cost.",
+    ordersTitle: "Orders",
+    ordersClear: "Delete all saved orders",
+    ordersConfirm: "Delete all saved orders? This cannot be undone.",
+    payments: "payments",
     worstUse: "Uses its money least well",
     langButton: "Svenska",
     productsTitle: "Products",
@@ -181,6 +197,23 @@ const TEXT = {
     perHundred: "tjänas per månad för varje 100 som är bundna",
     noStock: "Inget i lager, så inget kan säljas.",
     bestUse: "Använder sina pengar bäst",
+    cashTitle: "När rör sig pengarna?",
+    cashHelp:
+      "Kunderna betalar enligt sina betalningsvillkor. Butiken betalar sina leverantörer samma månad som beställningen.",
+    cashEmpty:
+      "Inga beställningar än. Lägg en beställning i butiken för att se kassaflödet.",
+    cashMonth: "Månad",
+    cashIn: "Pengar in",
+    cashOut: "Pengar ut",
+    cashBalance: "Saldo",
+    cashNeverShort: "Saldot går aldrig under noll.",
+    cashShort:
+      "Beställningarna är lönsamma, men butiken har ont om pengar till",
+    cashLoss: "Beställningarna ger mindre än de kostar.",
+    ordersTitle: "Beställningar",
+    ordersClear: "Radera alla sparade beställningar",
+    ordersConfirm: "Radera alla sparade beställningar? Det går inte att ångra.",
+    payments: "betalningar",
     worstUse: "Använder sina pengar sämst",
     langButton: "English",
     productsTitle: "Produkter",
@@ -923,6 +956,7 @@ function handleOrder() {
   state.cart = [];
   saveCart();
   renderCart();
+  renderCashflow();
 }
 
 function handleCartClick(event) {
@@ -1212,7 +1246,190 @@ function updateInsightResults() {
     `${texts.capitalCost}: ${formatPrice(capitalCost)}.`;
 
   renderInsightVerdict(economics);
+  renderCashflow();
 }
+
+// What the shop pays its suppliers for the products in an order.
+function getOrderCost(order) {
+  return order.items.reduce(function (total, item) {
+    const product = findProduct(item.id);
+
+    if (product === undefined) {
+      return total;
+    }
+
+    const entry = findInsight(item.id);
+    const costShare = entry ? entry.costShare : DEFAULT_COST_SHARE;
+
+    return total + product.price * (costShare / 100) * item.quantity;
+  }, 0);
+}
+
+// Counts months from year 0, so that two dates are easy to compare.
+function getMonthNumber(date) {
+  const [year, month] = date.split("-").map(Number);
+
+  return year * 12 + month - 1;
+}
+
+function formatMonth(monthNumber) {
+  const date = new Date(Math.floor(monthNumber / 12), monthNumber % 12, 1);
+  const locale = state.language === "sv" ? "sv-SE" : "en-GB";
+
+  return date.toLocaleDateString(locale, { month: "long", year: "numeric" });
+}
+
+// Adds up all orders, month by month, and keeps a running balance.
+function getMonthlyBalances(orders) {
+  const moves = [];
+
+  orders.forEach(function (order) {
+    const start = getMonthNumber(order.date);
+    moves.push({ month: start, amount: -getOrderCost(order) });
+
+    order.cashflows.forEach(function (cashflow) {
+      moves.push({
+        month: start + Math.round(cashflow.t * 12),
+        amount: cashflow.amount,
+      });
+    });
+  });
+
+  const monthNumbers = moves.map(function (move) {
+    return move.month;
+  });
+  const first = Math.min(...monthNumbers);
+  const last = Math.max(...monthNumbers);
+  const months = [];
+  let balance = 0;
+
+  for (let month = first; month <= last; month += 1) {
+    let moneyIn = 0;
+    let moneyOut = 0;
+
+    moves.forEach(function (move) {
+      if (move.month === month && move.amount > 0) {
+        moneyIn += move.amount;
+      } else if (move.month === month) {
+        moneyOut -= move.amount;
+      }
+    });
+
+    balance += moneyIn - moneyOut;
+    months.push({ month, moneyIn, moneyOut, balance });
+  }
+
+  return months;
+}
+
+function getCashVerdict(months) {
+  const texts = TEXT[state.language];
+  const last = months[months.length - 1];
+  let firstSafe = months[0].month;
+
+  months.forEach(function (item) {
+    if (item.balance < 0) {
+      firstSafe = item.month + 1;
+    }
+  });
+
+  if (last.balance < 0) {
+    return texts.cashLoss;
+  }
+  if (firstSafe === months[0].month) {
+    return texts.cashNeverShort;
+  }
+  return `${texts.cashShort} ${formatMonth(firstSafe)}.`;
+}
+
+function createCashRow(item, largest) {
+  const row = document.createElement("tr");
+  const name = document.createElement("th");
+  const bar = document.createElement("div");
+  const width = largest > 0 ? (Math.abs(item.balance) / largest) * 100 : 0;
+
+  name.setAttribute("scope", "row");
+  name.textContent = formatMonth(item.month);
+  row.appendChild(name);
+
+  [item.moneyIn, item.moneyOut, item.balance].forEach(function (amount) {
+    const cell = document.createElement("td");
+    cell.textContent = formatPrice(amount);
+    row.appendChild(cell);
+  });
+
+  bar.className =
+    item.balance < 0 ? "balance-bar balance-bar--negative" : "balance-bar";
+  bar.style.width = `${width}%`;
+  row.lastChild.appendChild(bar);
+
+  return row;
+}
+
+function createOrderRow(order) {
+  const texts = TEXT[state.language];
+  const row = document.createElement("li");
+
+  const total = order.cashflows.reduce(function (sum, cashflow) {
+    return sum + cashflow.amount;
+  }, 0);
+
+  const names = order.items.map(function (item) {
+    const product = findProduct(item.id);
+    return `${product ? product.title : item.id} × ${item.quantity}`;
+  });
+
+  const terms =
+    order.cashflows.length === 1
+      ? texts.termsNow
+      : `${order.cashflows.length} ${texts.payments}`;
+
+  row.textContent = `${order.date}: ${names.join(", ")}. ${formatPrice(total)}, ${terms}`;
+
+  return row;
+}
+
+function renderCashflow() {
+  const orders = loadOrders();
+  const rows = document.getElementById("cash-rows");
+  const list = document.getElementById("orders-list");
+
+  document.getElementById("cash-empty").hidden = orders.length > 0;
+  document.getElementById("cash-results").hidden = orders.length === 0;
+  rows.innerHTML = "";
+  list.innerHTML = "";
+
+  if (orders.length === 0) {
+    return;
+  }
+
+  const months = getMonthlyBalances(orders);
+  const largest = Math.max(
+    ...months.map(function (item) {
+      return Math.abs(item.balance);
+    }),
+  );
+
+  document.getElementById("cash-verdict").textContent = getCashVerdict(months);
+
+  months.forEach(function (item) {
+    rows.appendChild(createCashRow(item, largest));
+  });
+  orders.forEach(function (order) {
+    list.appendChild(createOrderRow(order));
+  });
+}
+
+function handleClearOrders() {
+  if (confirm(TEXT[state.language].ordersConfirm)) {
+    localStorage.removeItem(ORDERS_KEY);
+    renderCashflow();
+  }
+}
+
+document
+  .getElementById("clear-orders")
+  .addEventListener("click", handleClearOrders);
 
 function renderInsights() {
   const list = document.getElementById("insights-list");
