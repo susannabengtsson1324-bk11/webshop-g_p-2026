@@ -214,6 +214,55 @@
             Delete all saved orders
           </button>
         </div>
+
+        <h2 data-i18n="labTitle">Investment Lab: is it worth buying more?</h2>
+        <p id="lab-empty" data-i18n="labEmpty">
+          Press "Test an investment" on one of your products above.
+        </p>
+        <div id="lab" hidden>
+          <div id="lab-inputs">
+            <h3 id="lab-subject"></h3>
+            <label for="lab-units" data-i18n="labUnits"
+              >Extra units to buy</label
+            >
+            <input type="number" id="lab-units" min="1" max="10000" step="1" />
+            <label for="lab-sold" data-i18n="labSold"
+              >Extra units sold per month</label
+            >
+            <input type="number" id="lab-sold" min="1" max="10000" step="1" />
+            <label for="lab-months" data-i18n="labMonths"
+              >Months you can sell them</label
+            >
+            <input type="number" id="lab-months" min="1" max="60" step="1" />
+            <label for="lab-limit" data-i18n="labLimit"
+              >Longest time to get the money back, in months</label
+            >
+            <input type="number" id="lab-limit" min="1" max="60" step="1" />
+            <fieldset id="lab-risk">
+              <legend data-i18n="labRisk">
+                Risk, which sets the required return per year
+              </legend>
+              <label>
+                <input type="radio" name="risk" value="low" />
+                <span data-i18n="riskLow">Low, 6 %</span>
+              </label>
+              <label>
+                <input type="radio" name="risk" value="medium" checked />
+                <span data-i18n="riskMedium">Medium, 12 %</span>
+              </label>
+              <label>
+                <input type="radio" name="risk" value="high" />
+                <span data-i18n="riskHigh">High, 20 %</span>
+              </label>
+            </fieldset>
+          </div>
+          <div id="lab-result" role="status">
+            <p id="lab-verdict"></p>
+            <p id="lab-reason"></p>
+            <ul id="lab-rows"></ul>
+            <p data-i18n="labNote">Example rates. An estimate, not advice.</p>
+          </div>
+        </div>
       </section>
     </main>
     <footer>

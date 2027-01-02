@@ -50,6 +50,8 @@ const GROWTH_RATES = [0.03, 0.05, 0.08];
 const GROWTH_YEARS = 5;
 const DEFAULT_COST_SHARE = 75;
 const DEFAULT_SOLD = 5;
+const RISK_RATES = { low: 0.06, medium: 0.12, high: 0.2 };
+const DEFAULT_LAB = { units: 20, months: 12, limit: 12, risk: "medium" };
 const INSIGHTS_EXAMPLE = [
   { id: 100, costShare: DEFAULT_COST_SHARE, sold: 20 },
   { id: 14, costShare: DEFAULT_COST_SHARE, sold: 5 },
@@ -96,6 +98,37 @@ const TEXT = {
     cashShort: "The orders are profitable, but the shop is short of cash until",
     cashLoss: "The orders bring in less than they cost.",
     ordersTitle: "Orders",
+    labTitle: "Investment Lab: is it worth buying more?",
+    labEmpty: 'Press "Test an investment" on one of your products above.',
+    labOpen: "Test an investment",
+    labUnits: "Extra units to buy",
+    labSold: "Extra units sold per month",
+    labMonths: "Months you can sell them",
+    labLimit: "Longest time to get the money back, in months",
+    labRisk: "Risk, which sets the required return per year",
+    riskLow: "Low, 6 %",
+    riskMedium: "Medium, 12 %",
+    riskHigh: "High, 20 %",
+    labNote: "Example rates. An estimate, not advice.",
+    labInvalid: "Fill in all fields with whole numbers from 1.",
+    labYes: "Yes, worth it",
+    labSlow: "Yes, but slower than your limit",
+    labNo: "No, not this time",
+    labReasonYes:
+      "The investment earns more than your money could have earned at the same risk.",
+    labReasonLate:
+      "You get your money back, but too slowly. It could have earned more elsewhere.",
+    labReasonLoss: "You do not get all your money back.",
+    labInvest: "You invest",
+    labBack: "You get back",
+    labUnsold: "Units left unsold",
+    labPayback: "Money back after, in months",
+    labPaybackToday: "Money back in today's money, after months",
+    labNever: "never",
+    labNpv: "Result in today's money (NPV)",
+    labNpvAt: "The same result with risk",
+    labWorthMore: "The business becomes worth more by",
+    labWorthLess: "The business becomes worth less by",
     ordersClear: "Delete all saved orders",
     ordersConfirm: "Delete all saved orders? This cannot be undone.",
     payments: "payments",
@@ -211,6 +244,37 @@ const TEXT = {
       "Beställningarna är lönsamma, men butiken har ont om pengar till",
     cashLoss: "Beställningarna ger mindre än de kostar.",
     ordersTitle: "Beställningar",
+    labTitle: "Investeringslabbet: är det värt att köpa mer?",
+    labEmpty: 'Tryck på "Testa en investering" på en av dina produkter ovan.',
+    labOpen: "Testa en investering",
+    labUnits: "Extra enheter att köpa",
+    labSold: "Extra enheter sålda per månad",
+    labMonths: "Månader du kan sälja dem",
+    labLimit: "Längsta tid att få tillbaka pengarna, i månader",
+    labRisk: "Risk, som bestämmer avkastningskravet per år",
+    riskLow: "Låg, 6 %",
+    riskMedium: "Medel, 12 %",
+    riskHigh: "Hög, 20 %",
+    labNote: "Exempelräntor. En uppskattning, inte råd.",
+    labInvalid: "Fyll i alla fält med heltal från 1.",
+    labYes: "Ja, det är värt det",
+    labSlow: "Ja, men långsammare än din gräns",
+    labNo: "Nej, inte den här gången",
+    labReasonYes:
+      "Investeringen ger mer än vad pengarna kunde ha gett till samma risk.",
+    labReasonLate:
+      "Du får tillbaka pengarna, men för långsamt. De kunde ha gett mer någon annanstans.",
+    labReasonLoss: "Du får inte tillbaka alla pengar.",
+    labInvest: "Du investerar",
+    labBack: "Du får tillbaka",
+    labUnsold: "Enheter som inte säljs",
+    labPayback: "Pengarna tillbaka efter, i månader",
+    labPaybackToday: "Pengarna tillbaka i dagens penningvärde, efter månader",
+    labNever: "aldrig",
+    labNpv: "Resultat i dagens penningvärde (nettonuvärde)",
+    labNpvAt: "Samma resultat med risk",
+    labWorthMore: "Företaget blir värt mer med",
+    labWorthLess: "Företaget blir värt mindre med",
     ordersClear: "Radera alla sparade beställningar",
     ordersConfirm: "Radera alla sparade beställningar? Det går inte att ångra.",
     payments: "betalningar",
@@ -298,6 +362,7 @@ const state = {
   currency: "USD",
   monthlySaving: 0,
   insights: [],
+  lab: null,
   capitalRate: 12,
   selectedCategory: "all",
   sortBy: "price-asc",
@@ -1164,6 +1229,8 @@ function createInsightRow(entry) {
   const title = document.createElement("h3");
   const fields = document.createElement("div");
   const output = document.createElement("div");
+  const buttons = document.createElement("div");
+  const labButton = document.createElement("button");
   const button = document.createElement("button");
 
   row.className = "insight-row";
@@ -1171,9 +1238,16 @@ function createInsightRow(entry) {
   title.textContent = findProduct(entry.id).title;
   output.className = "insight-output";
 
+  labButton.setAttribute("type", "button");
+  labButton.setAttribute("data-lab-id", entry.id);
+  labButton.textContent = texts.labOpen;
   button.setAttribute("type", "button");
   button.setAttribute("data-remove-insight", entry.id);
   button.textContent = texts.removeItem;
+
+  buttons.className = "insight-buttons";
+  buttons.appendChild(labButton);
+  buttons.appendChild(button);
 
   fields.appendChild(
     createInsightInput("costShare", texts.costShareLabel, entry.costShare, 100),
@@ -1185,7 +1259,7 @@ function createInsightRow(entry) {
   row.appendChild(title);
   row.appendChild(fields);
   row.appendChild(output);
-  row.appendChild(button);
+  row.appendChild(buttons);
 
   return row;
 }
@@ -1247,6 +1321,7 @@ function updateInsightResults() {
 
   renderInsightVerdict(economics);
   renderCashflow();
+  renderLab();
 }
 
 // What the shop pays its suppliers for the products in an order.
@@ -1431,6 +1506,170 @@ document
   .getElementById("clear-orders")
   .addEventListener("click", handleClearOrders);
 
+// Investment Lab
+
+// Month 0 is the purchase. After that, money comes in as the units are sold.
+function createInvestmentCashflows(price, unitCost, lab) {
+  const cashflows = [{ t: 0, amount: -unitCost * lab.units }];
+  let left = lab.units;
+
+  for (let month = 1; month <= lab.months && left > 0; month += 1) {
+    const sold = Math.min(left, lab.sold);
+    left -= sold;
+    cashflows.push({ t: month / 12, amount: sold * price });
+  }
+
+  return cashflows;
+}
+
+// The first month when the money is back. A rate of 0 gives simple payback.
+function getPayback(cashflows, rate) {
+  let balance = 0;
+
+  for (let i = 0; i < cashflows.length; i += 1) {
+    balance += cashflows[i].amount / (1 + rate) ** cashflows[i].t;
+
+    if (balance > -0.005) {
+      return Math.round(cashflows[i].t * 12);
+    }
+  }
+
+  return null;
+}
+
+function getLabDecision(npv, payback, paybackToday, limit) {
+  if (npv < 0) {
+    return {
+      verdict: "labNo",
+      reason: payback === null ? "labReasonLoss" : "labReasonLate",
+    };
+  }
+
+  return {
+    verdict: paybackToday > limit ? "labSlow" : "labYes",
+    reason: "labReasonYes",
+  };
+}
+
+function createLabRows(cashflows, lab, unsold) {
+  const texts = TEXT[state.language];
+  const rate = RISK_RATES[lab.risk];
+  const npv = getCashflowsToday(cashflows, rate);
+  const payback = getPayback(cashflows, 0);
+  const paybackToday = getPayback(cashflows, rate);
+  const moneyBack = getCashflowsToday(cashflows.slice(1), 0);
+
+  const rows = [
+    `${texts.labInvest}: ${formatPrice(-cashflows[0].amount)}`,
+    `${texts.labBack}: ${formatPrice(moneyBack)}`,
+    `${texts.labUnsold}: ${unsold}`,
+    `${texts.labPayback}: ${payback ?? texts.labNever}`,
+    `${texts.labPaybackToday}: ${paybackToday ?? texts.labNever}`,
+    `${texts.labNpv}: ${formatPrice(npv)}`,
+    `${npv < 0 ? texts.labWorthLess : texts.labWorthMore}: ${formatPrice(Math.abs(npv))}`,
+  ];
+
+  [
+    ["low", "riskLow"],
+    ["medium", "riskMedium"],
+    ["high", "riskHigh"],
+  ].forEach(function ([risk, key]) {
+    if (risk !== lab.risk) {
+      const other = getCashflowsToday(cashflows, RISK_RATES[risk]);
+      rows.push(`${texts.labNpvAt} "${texts[key]}": ${formatPrice(other)}`);
+    }
+  });
+
+  return rows;
+}
+
+function renderLab() {
+  const texts = TEXT[state.language];
+  const lab = state.lab;
+  const entry = lab === null ? undefined : findInsight(lab.id);
+  const isOpen = entry !== undefined;
+
+  document.getElementById("lab").hidden = !isOpen;
+  document.getElementById("lab-empty").hidden = isOpen;
+
+  if (!isOpen) {
+    return;
+  }
+
+  const product = findProduct(lab.id);
+  const result = document.getElementById("lab-result");
+  const verdict = document.getElementById("lab-verdict");
+  const reason = document.getElementById("lab-reason");
+  const list = document.getElementById("lab-rows");
+
+  document.getElementById("lab-subject").textContent = product.title;
+  list.innerHTML = "";
+
+  const isValid = [lab.units, lab.sold, lab.months, lab.limit].every(
+    function (value) {
+      return Number.isInteger(value) && value >= 1;
+    },
+  );
+
+  if (!isValid) {
+    result.className = "lab-result--no";
+    verdict.textContent = "";
+    reason.textContent = texts.labInvalid;
+    return;
+  }
+
+  const unitCost = product.price * (entry.costShare / 100);
+  const cashflows = createInvestmentCashflows(product.price, unitCost, lab);
+  const rate = RISK_RATES[lab.risk];
+  const unsold = Math.max(0, lab.units - lab.sold * lab.months);
+
+  const decision = getLabDecision(
+    getCashflowsToday(cashflows, rate),
+    getPayback(cashflows, 0),
+    getPayback(cashflows, rate),
+    lab.limit,
+  );
+
+  result.className = decision.verdict === "labNo" ? "lab-result--no" : "";
+  verdict.textContent = texts[decision.verdict];
+  reason.textContent = texts[decision.reason];
+
+  createLabRows(cashflows, lab, unsold).forEach(function (text) {
+    const row = document.createElement("li");
+    row.textContent = text;
+    list.appendChild(row);
+  });
+}
+
+function openLab(productId) {
+  state.lab = {
+    ...DEFAULT_LAB,
+    id: productId,
+    sold: findInsight(productId).sold,
+  };
+
+  document.getElementById("lab-units").value = state.lab.units;
+  document.getElementById("lab-sold").value = state.lab.sold;
+  document.getElementById("lab-months").value = state.lab.months;
+  document.getElementById("lab-limit").value = state.lab.limit;
+  document.querySelector(`#lab-risk [value="${state.lab.risk}"]`).checked =
+    true;
+
+  renderLab();
+  document.getElementById("lab").scrollIntoView();
+}
+
+function handleLabInput() {
+  state.lab.units = Number(document.getElementById("lab-units").value);
+  state.lab.sold = Number(document.getElementById("lab-sold").value);
+  state.lab.months = Number(document.getElementById("lab-months").value);
+  state.lab.limit = Number(document.getElementById("lab-limit").value);
+  state.lab.risk = document.querySelector("#lab-risk input:checked").value;
+  renderLab();
+}
+
+document.getElementById("lab-inputs").addEventListener("input", handleLabInput);
+
 function renderInsights() {
   const list = document.getElementById("insights-list");
   const isEmpty = state.insights.length === 0;
@@ -1503,10 +1742,13 @@ function handleInsightInput(event) {
 }
 
 function handleInsightClick(event) {
-  const id = event.target.getAttribute("data-remove-insight");
+  const removeId = event.target.getAttribute("data-remove-insight");
+  const labId = event.target.getAttribute("data-lab-id");
 
-  if (id !== null) {
-    removeInsight(Number(id));
+  if (removeId !== null) {
+    removeInsight(Number(removeId));
+  } else if (labId !== null) {
+    openLab(Number(labId));
   }
 }
 
