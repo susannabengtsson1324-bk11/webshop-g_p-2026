@@ -50,6 +50,8 @@ const GROWTH_RATES = [0.03, 0.05, 0.08];
 const GROWTH_YEARS = 5;
 const DEFAULT_COST_SHARE = 75;
 const DEFAULT_SOLD = 5;
+const SAFE_RATE = 0.03;
+const HIGH_SHARE = 0.5;
 const RISK_RATES = { low: 0.06, medium: 0.12, high: 0.2 };
 const DEFAULT_LAB = { units: 20, months: 12, limit: 12, risk: "medium" };
 const INSIGHTS_EXAMPLE = [
@@ -127,6 +129,14 @@ const TEXT = {
     labNever: "never",
     labNpv: "Result in today's money (NPV)",
     labNpvAt: "The same result with risk",
+    labHalfSales: "The same result if you sell half as many per month",
+    labRequired: "Required return per year",
+    labSafe: "for waiting",
+    labPremium: "for the risk",
+    spreadShare: "of the tied-up money is in one category",
+    spreadHigh:
+      "If that category sells badly, most of your money is affected. More categories spread the risk.",
+    spreadLow: "Your money is spread over several categories.",
     labWorthMore: "The business becomes worth more by",
     labWorthLess: "The business becomes worth less by",
     ordersClear: "Delete all saved orders",
@@ -273,6 +283,14 @@ const TEXT = {
     labNever: "aldrig",
     labNpv: "Resultat i dagens penningvärde (nettonuvärde)",
     labNpvAt: "Samma resultat med risk",
+    labHalfSales: "Samma resultat om du säljer hälften så många per månad",
+    labRequired: "Avkastningskrav per år",
+    labSafe: "för att vänta",
+    labPremium: "för risken",
+    spreadShare: "av de bundna pengarna ligger i en kategori",
+    spreadHigh:
+      "Om den kategorin säljer dåligt påverkas de flesta av dina pengar. Fler kategorier sprider risken.",
+    spreadLow: "Dina pengar är spridda över flera kategorier.",
     labWorthMore: "Företaget blir värt mer med",
     labWorthLess: "Företaget blir värt mindre med",
     ordersClear: "Radera alla sparade beställningar",
@@ -1167,7 +1185,13 @@ function getProductEconomics(entry) {
   const capital = product.stock * unitCost;
   const efficiency = capital > 0 ? contribution / capital : null;
 
-  return { title: product.title, contribution, capital, efficiency };
+  return {
+    title: product.title,
+    category: product.category,
+    contribution,
+    capital,
+    efficiency,
+  };
 }
 
 function createInsightBar(type, amount, largest, text) {
@@ -1288,6 +1312,34 @@ function renderInsightVerdict(economics) {
     `${texts.bestUse}: ${best.title}. ` + `${texts.worstUse}: ${worst.title}.`;
 }
 
+// Shows how much of the tied-up money depends on one single category.
+function renderInsightSpread(economics, totalCapital) {
+  const texts = TEXT[state.language];
+  const spread = document.getElementById("insights-spread");
+
+  if (economics.length < 2 || totalCapital === 0) {
+    spread.textContent = "";
+    return;
+  }
+
+  const capitalByCategory = {};
+  economics.forEach(function (item) {
+    const earlier = capitalByCategory[item.category] ?? 0;
+    capitalByCategory[item.category] = earlier + item.capital;
+  });
+
+  const [category, capital] = Object.entries(capitalByCategory).sort(
+    function (a, b) {
+      return b[1] - a[1];
+    },
+  )[0];
+  const share = capital / totalCapital;
+
+  spread.textContent =
+    `${Math.round(share * 100)} % ${texts.spreadShare}: ${category}. ` +
+    `${share > HIGH_SHARE ? texts.spreadHigh : texts.spreadLow}`;
+}
+
 // Updates the results only, so the input field keeps its focus.
 function updateInsightResults() {
   const texts = TEXT[state.language];
@@ -1320,6 +1372,7 @@ function updateInsightResults() {
     `${texts.capitalCost}: ${formatPrice(capitalCost)}.`;
 
   renderInsightVerdict(economics);
+  renderInsightSpread(economics, capital);
   renderCashflow();
   renderLab();
 }
@@ -1551,7 +1604,11 @@ function getLabDecision(npv, payback, paybackToday, limit) {
   };
 }
 
-function createLabRows(cashflows, lab, unsold) {
+function formatPercent(rate) {
+  return `${Math.round(rate * 100)} %`;
+}
+
+function createLabRows(cashflows, halfSales, lab, unsold) {
   const texts = TEXT[state.language];
   const rate = RISK_RATES[lab.risk];
   const npv = getCashflowsToday(cashflows, rate);
@@ -1579,6 +1636,15 @@ function createLabRows(cashflows, lab, unsold) {
       rows.push(`${texts.labNpvAt} "${texts[key]}": ${formatPrice(other)}`);
     }
   });
+
+  rows.push(
+    `${texts.labHalfSales}: ${formatPrice(getCashflowsToday(halfSales, rate))}`,
+  );
+  rows.push(
+    `${texts.labRequired}: ${formatPercent(rate)} = ` +
+      `${formatPercent(SAFE_RATE)} ${texts.labSafe} + ` +
+      `${formatPercent(rate - SAFE_RATE)} ${texts.labPremium}`,
+  );
 
   return rows;
 }
@@ -1634,7 +1700,12 @@ function renderLab() {
   verdict.textContent = texts[decision.verdict];
   reason.textContent = texts[decision.reason];
 
-  createLabRows(cashflows, lab, unsold).forEach(function (text) {
+  const halfSales = createInvestmentCashflows(product.price, unitCost, {
+    ...lab,
+    sold: lab.sold / 2,
+  });
+
+  createLabRows(cashflows, halfSales, lab, unsold).forEach(function (text) {
     const row = document.createElement("li");
     row.textContent = text;
     list.appendChild(row);
