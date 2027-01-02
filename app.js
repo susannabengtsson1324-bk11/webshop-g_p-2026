@@ -15,6 +15,7 @@ const SHOP_CATEGORIES = [
 
 const CART_KEY = "corridor-supply-cart";
 const ORDERS_KEY = "corridor-supply-orders";
+const INSIGHTS_KEY = "corridor-supply-insights";
 const TOP_RATING = 4.5;
 const LOANS = [
   {
@@ -47,11 +48,42 @@ const IMPACT_MONTHS = 3;
 const CURRENCY_RATES = { USD: 1, EUR: 0.92, SEK: 10.5 };
 const GROWTH_RATES = [0.03, 0.05, 0.08];
 const GROWTH_YEARS = 5;
+const DEFAULT_COST_SHARE = 75;
+const DEFAULT_SOLD = 5;
+const INSIGHTS_EXAMPLE = [
+  { id: 100, costShare: DEFAULT_COST_SHARE, sold: 20 },
+  { id: 14, costShare: DEFAULT_COST_SHARE, sold: 5 },
+  { id: 13, costShare: DEFAULT_COST_SHARE, sold: 8 },
+];
 
 const TEXT = {
   en: {
     navProducts: "Products",
     navCart: "Cart",
+    navInsights: "Insights",
+    compareLabel: "Compare in Insights",
+    compareSelected: "Currently selected for comparison",
+    compareNotSelected: "Not selected for comparison",
+    insightsIntro: "Your products earn, per month",
+    insightsTitle: "What does each product earn?",
+    insightsHelp:
+      "Gold shows what a product earns each month. Green shows the money tied up in its stock.",
+    insightsEmpty:
+      'Tick "Compare in Insights" on a product, or start with an example.',
+    insightsExample: "Show an example",
+    insightsNote:
+      "Price and stock come from the shop. Cost and sales are your own assumptions.",
+    capitalRateLabel: "What the tied-up money costs per year, in %",
+    capitalTotal: "Money tied up in stock",
+    capitalCost: "It costs per month",
+    costShareLabel: "Cost, % of the price",
+    soldLabel: "Sold per month",
+    earns: "earned per month",
+    tiedUp: "tied up",
+    perHundred: "earned per month for every 100 tied up",
+    noStock: "Nothing in stock, so nothing can be sold.",
+    bestUse: "Uses its money best",
+    worstUse: "Uses its money least well",
     langButton: "Svenska",
     productsTitle: "Products",
     categoryLabel: "Category",
@@ -126,6 +158,30 @@ const TEXT = {
   sv: {
     navProducts: "Produkter",
     navCart: "Varukorg",
+    navInsights: "Insikter",
+    compareLabel: "Jämför i Insikter",
+    compareSelected: "Vald för jämförelse just nu",
+    compareNotSelected: "Inte vald för jämförelse",
+    insightsIntro: "Dina produkter tjänar, per månad",
+    insightsTitle: "Vad tjänar varje produkt?",
+    insightsHelp:
+      "Guld visar vad en produkt tjänar varje månad. Grönt visar pengarna som är bundna i lagret.",
+    insightsEmpty:
+      'Kryssa i "Jämför i Insikter" på en produkt, eller börja med ett exempel.',
+    insightsExample: "Visa ett exempel",
+    insightsNote:
+      "Pris och lager kommer från butiken. Kostnad och försäljning är dina egna antaganden.",
+    capitalRateLabel: "Vad de bundna pengarna kostar per år, i %",
+    capitalTotal: "Pengar bundna i lagret",
+    capitalCost: "Det kostar per månad",
+    costShareLabel: "Kostnad, % av priset",
+    soldLabel: "Sålda per månad",
+    earns: "tjänas per månad",
+    tiedUp: "bundet",
+    perHundred: "tjänas per månad för varje 100 som är bundna",
+    noStock: "Inget i lager, så inget kan säljas.",
+    bestUse: "Använder sina pengar bäst",
+    worstUse: "Använder sina pengar sämst",
     langButton: "English",
     productsTitle: "Produkter",
     categoryLabel: "Kategori",
@@ -208,6 +264,8 @@ const state = {
   terms: 0,
   currency: "USD",
   monthlySaving: 0,
+  insights: [],
+  capitalRate: 12,
   selectedCategory: "all",
   sortBy: "price-asc",
   statusKey: "",
@@ -228,6 +286,7 @@ function applyLanguage() {
   renderProducts();
   renderCart();
   renderLoanPanel();
+  renderInsights();
   renderStatus();
 }
 
@@ -306,9 +365,11 @@ async function loadProducts() {
     state.products = await fetchProducts();
     setStatus("");
     renderCategories();
+    loadInsights();
     renderProducts();
     loadCart();
     renderCart();
+    renderInsights();
   } catch (error) {
     console.error(error);
     setStatus("loadError");
@@ -480,6 +541,32 @@ function renderLoanPanel() {
   });
 }
 
+function findInsight(productId) {
+  return state.insights.find(function (entry) {
+    return entry.id === productId;
+  });
+}
+
+function createCompareBox(productId) {
+  const texts = TEXT[state.language];
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  const isSelected = findInsight(productId) !== undefined;
+
+  box.setAttribute("type", "checkbox");
+  box.setAttribute("data-compare-id", productId);
+  box.setAttribute(
+    "title",
+    isSelected ? texts.compareSelected : texts.compareNotSelected,
+  );
+  box.checked = isSelected;
+
+  label.appendChild(box);
+  label.appendChild(document.createTextNode(` ${texts.compareLabel}`));
+
+  return label;
+}
+
 function createProductCard(product) {
   const item = document.createElement("li");
   const card = document.createElement("article");
@@ -525,6 +612,7 @@ function createProductCard(product) {
   }
 
   card.appendChild(button);
+  card.appendChild(createCompareBox(product.id));
   item.appendChild(card);
 
   return item;
@@ -914,6 +1002,7 @@ function handleCurrencyChange(event) {
   renderProducts();
   renderCart();
   renderLoanPanel();
+  renderInsights();
 }
 
 document
@@ -946,6 +1035,299 @@ document
 document
   .getElementById("buyer-type")
   .addEventListener("change", handleBuyerChange);
+
+// Insights: the owner view
+
+function saveInsights() {
+  localStorage.setItem(INSIGHTS_KEY, JSON.stringify(state.insights));
+}
+
+function loadInsights() {
+  const saved = localStorage.getItem(INSIGHTS_KEY);
+
+  if (saved === null) {
+    return;
+  }
+
+  try {
+    state.insights = JSON.parse(saved).filter(function (entry) {
+      return findProduct(entry.id) !== undefined;
+    });
+  } catch (error) {
+    console.error(error);
+    state.insights = [];
+  }
+}
+
+// What one product earns, and how much money its stock ties up.
+function getProductEconomics(entry) {
+  const product = findProduct(entry.id);
+  const unitCost = product.price * (entry.costShare / 100);
+  const sold = product.stock > 0 ? entry.sold : 0;
+  const contribution = (product.price - unitCost) * sold;
+  const capital = product.stock * unitCost;
+  const efficiency = capital > 0 ? contribution / capital : null;
+
+  return { title: product.title, contribution, capital, efficiency };
+}
+
+function createInsightBar(type, amount, largest, text) {
+  const fragment = document.createElement("div");
+  const bar = document.createElement("div");
+  const caption = document.createElement("span");
+  const width = largest > 0 ? (Math.max(amount, 0) / largest) * 100 : 0;
+
+  bar.className = `insight-bar insight-bar--${type}`;
+  bar.style.width = `${width}%`;
+  caption.textContent = `${formatPrice(amount)} ${text}`;
+
+  fragment.appendChild(bar);
+  fragment.appendChild(caption);
+
+  return fragment;
+}
+
+function createInsightOutput(economics, largest) {
+  const texts = TEXT[state.language];
+  const { contribution, capital, efficiency } = economics;
+  const output = document.createElement("div");
+  const summary = document.createElement("p");
+
+  output.className = "insight-output";
+  summary.textContent =
+    efficiency === null
+      ? texts.noStock
+      : `${(efficiency * 100).toFixed(1)} ${texts.perHundred}`;
+
+  output.appendChild(
+    createInsightBar("earned", contribution, largest, texts.earns),
+  );
+  output.appendChild(createInsightBar("tied", capital, largest, texts.tiedUp));
+  output.appendChild(summary);
+
+  return output;
+}
+
+function createInsightInput(field, labelText, value, max) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+
+  input.setAttribute("type", "number");
+  input.setAttribute("min", "0");
+  input.setAttribute("max", max);
+  input.setAttribute("data-field", field);
+  input.value = value;
+
+  label.appendChild(document.createTextNode(labelText));
+  label.appendChild(input);
+
+  return label;
+}
+
+function createInsightRow(entry) {
+  const texts = TEXT[state.language];
+  const row = document.createElement("li");
+  const title = document.createElement("h3");
+  const fields = document.createElement("div");
+  const output = document.createElement("div");
+  const button = document.createElement("button");
+
+  row.className = "insight-row";
+  row.setAttribute("data-insight-id", entry.id);
+  title.textContent = findProduct(entry.id).title;
+  output.className = "insight-output";
+
+  button.setAttribute("type", "button");
+  button.setAttribute("data-remove-insight", entry.id);
+  button.textContent = texts.removeItem;
+
+  fields.appendChild(
+    createInsightInput("costShare", texts.costShareLabel, entry.costShare, 100),
+  );
+  fields.appendChild(
+    createInsightInput("sold", texts.soldLabel, entry.sold, 10000),
+  );
+
+  row.appendChild(title);
+  row.appendChild(fields);
+  row.appendChild(output);
+  row.appendChild(button);
+
+  return row;
+}
+
+function renderInsightVerdict(economics) {
+  const texts = TEXT[state.language];
+  const verdict = document.getElementById("insights-verdict");
+
+  const ranked = economics
+    .filter(function (item) {
+      return item.efficiency !== null;
+    })
+    .sort(function (a, b) {
+      return b.efficiency - a.efficiency;
+    });
+
+  if (ranked.length < 2) {
+    verdict.textContent = "";
+    return;
+  }
+
+  const best = ranked[0];
+  const worst = ranked[ranked.length - 1];
+
+  verdict.textContent =
+    `${texts.bestUse}: ${best.title}. ` + `${texts.worstUse}: ${worst.title}.`;
+}
+
+// Updates the results only, so the input field keeps its focus.
+function updateInsightResults() {
+  const texts = TEXT[state.language];
+  const economics = state.insights.map(getProductEconomics);
+  const rows = document.querySelectorAll(".insight-row");
+
+  const largest = Math.max(
+    0,
+    ...economics.map(function (item) {
+      return Math.max(item.contribution, item.capital);
+    }),
+  );
+
+  for (let i = 0; i < rows.length; i += 1) {
+    const oldOutput = rows[i].getElementsByClassName("insight-output")[0];
+    rows[i].replaceChild(createInsightOutput(economics[i], largest), oldOutput);
+  }
+
+  const earned = economics.reduce(function (total, item) {
+    return total + item.contribution;
+  }, 0);
+  const capital = economics.reduce(function (total, item) {
+    return total + item.capital;
+  }, 0);
+  const capitalCost = (capital * (state.capitalRate / 100)) / 12;
+
+  document.getElementById("insights-total").textContent = formatPrice(earned);
+  document.getElementById("insights-capital").textContent =
+    `${texts.capitalTotal}: ${formatPrice(capital)}. ` +
+    `${texts.capitalCost}: ${formatPrice(capitalCost)}.`;
+
+  renderInsightVerdict(economics);
+}
+
+function renderInsights() {
+  const list = document.getElementById("insights-list");
+  const isEmpty = state.insights.length === 0;
+  list.innerHTML = "";
+
+  state.insights.forEach(function (entry) {
+    list.appendChild(createInsightRow(entry));
+  });
+
+  document.getElementById("insights-empty").hidden = !isEmpty;
+  document.getElementById("example-button").hidden = !isEmpty;
+  updateInsightResults();
+}
+
+// Shows the shop or Insights, depending on the link in the address bar.
+function renderView() {
+  const isInsights = window.location.hash === "#insights";
+
+  document.getElementById("shop-view").hidden = isInsights;
+  document.getElementById("insights").hidden = !isInsights;
+}
+
+function setInsights(insights) {
+  state.insights = insights;
+  saveInsights();
+  renderProducts();
+  renderInsights();
+}
+
+function removeInsight(productId) {
+  setInsights(
+    state.insights.filter(function (entry) {
+      return entry.id !== productId;
+    }),
+  );
+}
+
+function handleCompareChange(event) {
+  const id = Number(event.target.getAttribute("data-compare-id"));
+
+  if (event.target.checked) {
+    state.insights.push({
+      id: id,
+      costShare: DEFAULT_COST_SHARE,
+      sold: DEFAULT_SOLD,
+    });
+  } else {
+    state.insights = state.insights.filter(function (entry) {
+      return entry.id !== id;
+    });
+  }
+
+  const texts = TEXT[state.language];
+  event.target.setAttribute(
+    "title",
+    event.target.checked ? texts.compareSelected : texts.compareNotSelected,
+  );
+  saveInsights();
+  renderInsights();
+}
+
+function handleInsightInput(event) {
+  const field = event.target.getAttribute("data-field");
+  const row = event.target.closest(".insight-row");
+  const entry = findInsight(Number(row.getAttribute("data-insight-id")));
+
+  entry[field] = Number(event.target.value);
+  saveInsights();
+  updateInsightResults();
+}
+
+function handleInsightClick(event) {
+  const id = event.target.getAttribute("data-remove-insight");
+
+  if (id !== null) {
+    removeInsight(Number(id));
+  }
+}
+
+function handleExampleClick() {
+  setInsights(
+    INSIGHTS_EXAMPLE.map(function (entry) {
+      return { ...entry };
+    }),
+  );
+}
+
+function handleCapitalRateInput(event) {
+  state.capitalRate = Number(event.target.value);
+  updateInsightResults();
+}
+
+document
+  .getElementById("product-list")
+  .addEventListener("change", handleCompareChange);
+
+document
+  .getElementById("insights-list")
+  .addEventListener("input", handleInsightInput);
+
+document
+  .getElementById("insights-list")
+  .addEventListener("click", handleInsightClick);
+
+document
+  .getElementById("example-button")
+  .addEventListener("click", handleExampleClick);
+
+document
+  .getElementById("capital-rate")
+  .addEventListener("input", handleCapitalRateInput);
+
+window.addEventListener("hashchange", renderView);
+renderView();
 
 function handleCategoryChange(event) {
   state.selectedCategory = event.target.value;

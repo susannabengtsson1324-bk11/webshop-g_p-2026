@@ -18,6 +18,7 @@
       <nav>
         <a href="#products" data-i18n="navProducts">Products</a>
         <a href="#cart" data-i18n="navCart">Cart</a>
+        <a href="#insights" data-i18n="navInsights">Insights</a>
         <label for="currency-select" data-i18n="currencyLabel">Currency</label>
         <select id="currency-select">
           <option value="USD">USD</option>
@@ -29,110 +30,161 @@
     </header>
 
     <main>
-      <section id="products">
-        <h2 data-i18n="productsTitle">Products</h2>
+      <div id="shop-view">
+        <section id="products">
+          <h2 data-i18n="productsTitle">Products</h2>
 
-        <label for="category-filter" data-i18n="categoryLabel">Category</label>
-        <fieldset id="buyer-type">
-          <legend data-i18n="buyerLabel">I am buying as</legend>
-          <label>
-            <input type="radio" name="buyer" value="private" checked />
-            <span data-i18n="buyerPrivate">Private person</span>
-          </label>
-          <label>
-            <input type="radio" name="buyer" value="company" />
-            <span data-i18n="buyerCompany">Company</span>
-          </label>
-        </fieldset>
-        <select id="category-filter">
-          <option value="all" data-i18n="allProducts">All products</option>
-        </select>
+          <fieldset id="buyer-type">
+            <legend data-i18n="buyerLabel">I am buying as</legend>
+            <label>
+              <input type="radio" name="buyer" value="private" checked />
+              <span data-i18n="buyerPrivate">Private person</span>
+            </label>
+            <label>
+              <input type="radio" name="buyer" value="company" />
+              <span data-i18n="buyerCompany">Company</span>
+            </label>
+          </fieldset>
 
-        <label for="sort-select" data-i18n="sortLabel">Sort by</label>
-        <select id="sort-select">
-          <option value="price-asc" data-i18n="priceAsc">
-            Price: low to high
-          </option>
-          <option value="price-desc" data-i18n="priceDesc">
-            Price: high to low
-          </option>
-          <option value="title-asc" data-i18n="titleAsc">Name: A to Z</option>
-          <option value="title-desc" data-i18n="titleDesc">Name: Z to A</option>
-        </select>
+          <label for="category-filter" data-i18n="categoryLabel"
+            >Category</label
+          >
+          <select id="category-filter">
+            <option value="all" data-i18n="allProducts">All products</option>
+          </select>
 
-        <p id="status-message" role="status"></p>
-        <button type="button" id="retry-button" data-i18n="retry" hidden>
-          Try again
-        </button>
+          <label for="sort-select" data-i18n="sortLabel">Sort by</label>
+          <select id="sort-select">
+            <option value="price-asc" data-i18n="priceAsc">
+              Price: low to high
+            </option>
+            <option value="price-desc" data-i18n="priceDesc">
+              Price: high to low
+            </option>
+            <option value="title-asc" data-i18n="titleAsc">Name: A to Z</option>
+            <option value="title-desc" data-i18n="titleDesc">
+              Name: Z to A
+            </option>
+          </select>
 
-        <section id="loan-panel" hidden>
-          <h3 data-i18n="loanTitle">Loan calculator</h3>
-          <p id="loan-subject"></p>
+          <p id="status-message" role="status"></p>
+          <button type="button" id="retry-button" data-i18n="retry" hidden>
+            Try again
+          </button>
 
-          <label for="loan-years" data-i18n="loanYears">Term in years</label>
-          <input type="number" id="loan-years" min="1" max="30" step="1" />
+          <section id="loan-panel" hidden>
+            <h3 data-i18n="loanTitle">Loan calculator</h3>
+            <p id="loan-subject"></p>
 
-          <label for="loan-down" data-i18n="loanDown">Down payment, USD</label>
-          <input type="number" id="loan-down" min="0" step="100" />
+            <label for="loan-years" data-i18n="loanYears">Term in years</label>
+            <input type="number" id="loan-years" min="1" max="30" step="1" />
 
-          <label for="loan-own-rate" data-i18n="loanOwnRate">
-            What could your own money earn per year, in %?
-          </label>
-          <input type="number" id="loan-own-rate" min="0" max="30" step="0.1" />
+            <label for="loan-down" data-i18n="loanDown"
+              >Down payment, USD</label
+            >
+            <input type="number" id="loan-down" min="0" step="100" />
 
-          <ul id="loan-results"></ul>
-          <p data-i18n="loanNote">
-            Estimates with example rates, not a loan offer. A higher expected
-            return also means higher risk.
-          </p>
+            <label for="loan-own-rate" data-i18n="loanOwnRate">
+              What could your own money earn per year, in %?
+            </label>
+            <input
+              type="number"
+              id="loan-own-rate"
+              min="0"
+              max="30"
+              step="0.1"
+            />
+
+            <ul id="loan-results"></ul>
+            <p data-i18n="loanNote">
+              Estimates with example rates, not a loan offer. A higher expected
+              return also means higher risk.
+            </p>
+          </section>
+
+          <ul id="product-list"></ul>
         </section>
+        <aside id="cart">
+          <h2 data-i18n="cartTitle">Your cart</h2>
+          <ul id="cart-list"></ul>
+          <p id="cart-empty" data-i18n="cartEmpty">Your cart is empty.</p>
+          <p>
+            <span data-i18n="totalLabel">Total</span>:
+            <strong id="cart-total">0</strong>
+          </p>
 
-        <ul id="product-list"></ul>
-      </section>
-      <aside id="cart">
-        <h2 data-i18n="cartTitle">Your cart</h2>
-        <ul id="cart-list"></ul>
-        <p id="cart-empty" data-i18n="cartEmpty">Your cart is empty.</p>
-        <p>
-          <span data-i18n="totalLabel">Total</span>:
-          <strong id="cart-total">0</strong>
+          <fieldset id="payment-terms">
+            <legend data-i18n="termsLabel">How do you want to pay?</legend>
+            <label>
+              <input type="radio" name="terms" value="0" checked />
+              <span data-i18n="termsNow">Pay now</span>
+            </label>
+            <label>
+              <input type="radio" name="terms" value="3" />
+              <span data-i18n="terms3">3 monthly payments</span>
+            </label>
+            <label>
+              <input type="radio" name="terms" value="6" />
+              <span data-i18n="terms6">6 monthly payments</span>
+            </label>
+          </fieldset>
+
+          <label for="monthly-saving" data-i18n="savingLabel">
+            Expected monthly saving, USD (optional)
+          </label>
+          <input type="number" id="monthly-saving" min="0" step="10" />
+          <ul id="cart-insights"></ul>
+
+          <p
+            id="cart-message"
+            class="banner banner--error"
+            role="alert"
+            data-i18n="orderEmpty"
+            hidden
+          >
+            Your cart is empty. Add a product before you order.
+          </p>
+          <button type="button" id="order-button" data-i18n="orderButton">
+            Place order
+          </button>
+        </aside>
+      </div>
+
+      <section id="insights" hidden>
+        <p data-i18n="insightsIntro">Your products earn, per month</p>
+        <p id="insights-total">0</p>
+        <p id="insights-capital"></p>
+
+        <h2 data-i18n="insightsTitle">What does each product earn?</h2>
+        <p data-i18n="insightsHelp">
+          Gold shows what a product earns each month. Green shows the money tied
+          up in its stock.
         </p>
-
-        <fieldset id="payment-terms">
-          <legend data-i18n="termsLabel">How do you want to pay?</legend>
-          <label>
-            <input type="radio" name="terms" value="0" checked />
-            <span data-i18n="termsNow">Pay now</span>
-          </label>
-          <label>
-            <input type="radio" name="terms" value="3" />
-            <span data-i18n="terms3">3 monthly payments</span>
-          </label>
-          <label>
-            <input type="radio" name="terms" value="6" />
-            <span data-i18n="terms6">6 monthly payments</span>
-          </label>
-        </fieldset>
-
-        <label for="monthly-saving" data-i18n="savingLabel">
-          Expected monthly saving, USD (optional)
+        <label for="capital-rate" data-i18n="capitalRateLabel">
+          What the tied-up money costs per year, in %
         </label>
-        <input type="number" id="monthly-saving" min="0" step="10" />
-        <ul id="cart-insights"></ul>
+        <input
+          type="number"
+          id="capital-rate"
+          min="0"
+          max="50"
+          step="1"
+          value="12"
+        />
 
-        <p
-          id="cart-message"
-          class="banner banner--error"
-          role="alert"
-          data-i18n="orderEmpty"
-          hidden
-        >
-          Your cart is empty. Add a product before you order.
+        <p id="insights-empty" data-i18n="insightsEmpty">
+          Tick "Compare in Insights" on a product, or start with an example.
         </p>
-        <button type="button" id="order-button" data-i18n="orderButton">
-          Place order
+        <button type="button" id="example-button" data-i18n="insightsExample">
+          Show an example
         </button>
-      </aside>
+        <ul id="insights-list"></ul>
+        <p id="insights-verdict" role="status"></p>
+        <p data-i18n="insightsNote">
+          Price and stock come from the shop. Cost and sales are your own
+          assumptions.
+        </p>
+      </section>
     </main>
     <footer>
       <p data-i18n="currencyNote">

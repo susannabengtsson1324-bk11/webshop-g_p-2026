@@ -51,11 +51,36 @@ a {
 
 .site-header nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1.5rem;
 }
 
-main {
+[hidden] {
+  display: none !important;
+}
+
+button,
+select,
+input[type="number"] {
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  background-color: var(--surface-color);
+  border: 1px solid var(--accent-color);
+  border-radius: 0.5rem;
+  color: var(--white);
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--lime);
+}
+
+#shop-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
   align-items: start;
@@ -165,8 +190,76 @@ label[for="monthly-saving"] {
   color: var(--gold);
 }
 
+#insights {
+  padding: 2rem;
+}
+
+#insights-total {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--font-heading);
+  font-size: 3.5rem;
+}
+
+#insights-list {
+  padding: 0;
+  list-style: none;
+}
+
+.insight-row {
+  display: grid;
+  grid-template-columns: 14rem 12rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--accent-color);
+}
+
+.product-card label {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+.insight-bar + span {
+  display: block;
+  margin: 0.25rem 0 0.75rem;
+}
+
+.insight-row label {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.insight-row input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.insight-bar {
+  height: 1rem;
+  min-width: 0.25rem;
+  border-radius: 0.25rem;
+}
+
+.insight-bar--earned {
+  background-color: var(--gold);
+}
+
+.insight-bar--tied {
+  background-color: var(--accent-color);
+}
+
+#insights-verdict {
+  color: var(--lime);
+  font-size: 1.25rem;
+}
+
 @media (max-width: 800px) {
-  main {
+  #shop-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .insight-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
